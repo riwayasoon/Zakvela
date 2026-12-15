@@ -201,3 +201,31 @@ test('completed pull shrinks shape to refresh circle', async ({ page }) => {
   expect(shape.w).toBeGreaterThan(20);
   expect(shape.t).toBe('Refreshing...');
 });
+
+test('size circles settle centered and side click selects', async ({ page }) => {
+  await page.goto('/catalog.html');
+  await page.locator('#sizeCarousel').scrollIntoViewIfNeeded();
+  const box = await page.locator('#sizeCarousel').boundingBox();
+  // نقرة على الدائرة اليمنى تختار L وتستقر في المركز
+  await page.mouse.click(box.x + box.width / 2 + 130, box.y + box.height / 2);
+  await page.waitForTimeout(900);
+  await expect(page.locator('#sizeCurrent')).toHaveText('L');
+  const tx = await page.evaluate(() => {
+    const el = [...document.querySelectorAll('.size-item')].find(e => e.textContent === 'L');
+    return el.style.transform;
+  });
+  expect(tx).toContain('translateX(0');
+  // سحب جزئي ثم إفلات: تعود الدوائر للاستقرار لا تتجمد
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 - 50, box.y + box.height / 2, { steps: 8 });
+  await page.waitForTimeout(300);
+  await page.mouse.up();
+  await page.waitForTimeout(900);
+  const tx2 = await page.evaluate(() => {
+    const cur = document.getElementById('sizeCurrent').textContent;
+    const el = [...document.querySelectorAll('.size-item')].find(e => e.textContent === cur);
+    return el.style.transform;
+  });
+  expect(tx2).toContain('translateX(0');
+});

@@ -4,7 +4,6 @@ import { state } from './state.js';
 export const COLORS = ['أبيض', 'أسود'];
 const DOTS = ['white', 'black'];
 export const SIZES = ['M', 'L', 'XL', 'XXL'];
-const SIZE_STEP = 150;
 const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
 
 export function createSlider(ui) {
@@ -285,167 +284,164 @@ export function createSlider(ui) {
   bindSlideEvents();
 
 
-  /* ── SIZE CAROUSEL ── */
+  /* ── SIZE CAROUSEL ──
+     موضع مستمر واحد (pos) يقود الدوائر الأربع، بفيزياء نابض واستيفاء إطارات
+     كالسحب للتحديث: تكامل بزمن ثابت 1/240s، زخم من سرعة الإصبع،
+     التفاف دائري متماثل، ورسم بتحويلات GPU فقط (transform/opacity). */
   const sizeItems = SIZES.map(s => {
     const el = document.createElement('div');
     el.className = 'size-item';
     el.textContent = s;
+    el.style.transition = 'none';
     ui.carousel?.appendChild(el);
     return el;
   });
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const PX_PER_SIZE = 120;
 
-  function getRelativeSizeIndex(i) {
-    let rel = wrapToArrayIndex(i - state.size, sizeItems.length);
-    if (rel > sizeItems.length / 2) rel -= sizeItems.length;
-    return rel;
-  }
+  let pos = state.size;      // الموضع الحالي المستمر (بوحدة المقاس)
+  let posV = 0;              // سرعة النابض (مقاس/ثانية)
+  let posTarget = state.size;
+  let sizeRaf = null, sizeLastT = 0, sizeAcc = 0;
+  const SIZE_STEP_T = 1 / 240;
+  const SIZE_K = 170;
+  const SIZE_C = 2 * Math.sqrt(SIZE_K) * 0.92;
 
-  function setSizeItemState(el, rel, animate) {
-    el.className = 'size-item';
+  let dragging = false, dragId = null, dragStartX = 0, dragStartPos = 0;
+  let dragMoved = 0, fingerV = 0, lastX = 0, lastMoveT = 0;
 
-    if      (rel ===  0) el.classList.add('pos-0');
-    else if (rel ===  1) el.classList.add('pos-1');
-    else if (rel === -1) el.classList.add('pos-neg1');
-    else if (rel ===  2) el.classList.add('pos-2');
-    else if (rel === -2) el.classList.add('pos-neg2');
-    else                 el.classList.add('pos-hidden');
+  const wrapRel = r => {
+    let rel = ((r % SIZES.length) + SIZES.length) % SIZES.length;
+    if (rel > SIZES.length / 2) rel -= SIZES.length;
+    return rel; // (-2, 2]
+  };
+  const lerp = (a, b, t) => a + (b - a) * t;
+  // منحنى على |rel|: قيم عند 0 و1 و2 مطابقة للأحجام/الشفافية السابقة
+  const curve = (a, v0, v1, v2) => a <= 1 ? lerp(v0, v1, a) : lerp(v1, v2, a - 1);
 
-    if (!animate) {
-      el.style.transition = 'none';
-      requestAnimationFrame(() => {
-        el.style.transition = '';
-      });
+  function renderSizes() {
+    const spacing = window.innerWidth <= 640 ? 100 : 130;
+    const far = window.innerWidth <= 640 ? 65 : 80;
+    sizeItems.forEach((el, i) => {
+      const rel = wrapRel(i - pos);
+      const a = Math.abs(rel);
+      const tx = Math.sign(rel) * (spacing * Math.min(a, 1) + far * Math.max(a - 1, 0));
+      const sc = curve(a, 1, 0.59, 0.325);
+      let op = curve(a, 1, 0.45, 0.2);
+      if (a > 1.8) op *= (2 - a) / 0.2; // إخفاء قفزة الالتفاف عند الطرف
+      el.style.transform = `translateX(${tx.toFixed(1)}px) scale(${sc.toFixed(3)}) translateZ(0)`;
+      el.style.opacity = op.toFixed(3);
+      el.style.zIndex = String(10 - Math.round(a * 3));
+      el.classList.toggle('pos-0', a < 0.5);
+    });
+    const nearest = wrapToArrayIndex(Math.round(pos), SIZES.length);
+    if (nearest !== state.size) {
+      state.size = nearest;
+      updateSizeState(nearest);
     }
   }
 
-  function renderSizeCarousel(animate = true) {
-    sizeItems.forEach((el, i) => {
-      setSizeItemState(el, getRelativeSizeIndex(i), animate);
-    });
-
-    updateSizeState(state.size);
+  function sizeLoop(now) {
+    sizeRaf = null;
+    const dt = Math.min((now - sizeLastT) / 1000, 0.05);
+    sizeLastT = now;
+    sizeAcc += dt;
+    while (sizeAcc >= SIZE_STEP_T) {
+      posV += (SIZE_K * (posTarget - pos) - SIZE_C * posV) * SIZE_STEP_T;
+      pos += posV * SIZE_STEP_T;
+      sizeAcc -= SIZE_STEP_T;
+    }
+    renderSizes();
+    if (!dragging && Math.abs(posTarget - pos) < 0.001 && Math.abs(posV) < 0.01) {
+      pos = posTarget; posV = 0;
+      renderSizes();
+      return;
+    }
+    sizeRaf = requestAnimationFrame(sizeLoop);
+  }
+  function kickSizes() {
+    if (sizeRaf) return;
+    sizeLastT = performance.now();
+    sizeAcc = 0;
+    sizeRaf = requestAnimationFrame(sizeLoop);
+  }
+  function snapSizes() {
+    if (sizeRaf) cancelAnimationFrame(sizeRaf);
+    sizeRaf = null;
+    pos = posTarget; posV = 0;
+    renderSizes();
   }
 
   function goToSize(index, animate = true) {
-    state.size = wrapToArrayIndex(index, SIZES.length);
-    renderSizeCarousel(animate);
+    posTarget = pos + wrapRel(wrapToArrayIndex(index, SIZES.length) - pos);
+    if (!animate || reducedMotion) { snapSizes(); return; }
+    kickSizes();
+  }
+  function renderSizeCarousel(animate = true) {
+    if (!animate) { posTarget = state.size; snapSizes(); return; }
+    renderSizes();
   }
 
-  function applyDragOffset(frac) {
-    sizeItems.forEach((el, i) => {
-      const rel = getRelativeSizeIndex(i);
-      const adjRel = rel - frac;
-
-      el.className = 'size-item';
-      el.style.transition = 'none';
-
-      let tx, sc, op;
-
-      if (adjRel >= -0.5 && adjRel <= 0.5) {
-        const t = adjRel;
-        tx = 130 * t;
-        sc = t >= 0 ? clamp(1 - 0.15 * t, 0.85, 1) : clamp(1 + 0.15 * t, 0.85, 1);
-        op = t >= 0 ? clamp(1 - 0.55 * t, 0.45, 1) : clamp(1 + 0.55 * t, 0.45, 1);
-      } else if (adjRel > 0.5 && adjRel <= 1.5) {
-        const t = adjRel - 1;
-        tx = 130 + 80 * t;
-        sc = clamp(0.85 - 0.2 * t, 0.65, 0.85);
-        op = clamp(0.45 - 0.25 * t, 0.2, 0.45);
-      } else if (adjRel < -0.5 && adjRel >= -1.5) {
-        const t = -(adjRel + 1);
-        tx = -130 - 80 * t;
-        sc = clamp(0.85 - 0.2 * t, 0.65, 0.85);
-        op = clamp(0.45 - 0.25 * t, 0.2, 0.45);
-      } else {
-        el.style.opacity = 0;
-        return;
-      }
-
-      if (window.innerWidth <= 640) tx *= 0.77;
-
-      el.style.transform = `translateX(${tx}px) scale(${sc}) translateZ(0)`;
-      el.style.opacity = op;
-      el.style.filter = 'none';
-      el.style.zIndex = adjRel === 0 ? 10 : (Math.abs(adjRel) < 1 ? 5 : 2);
-    });
-  }
-
-  let sizeStartX = 0;
-  let sizeDragging = false;
-  let dragRel = 0;
-  let sizeVelocity = 0;
-  let sizeLastX = 0;
-  let sizeLastTime = 0;
-  let sizeAnimRAF = null;
-
-  function sizeStart(x) {
-    sizeDragging = true;
-    sizeStartX = x;
-    sizeLastX = x;
-    sizeLastTime = performance.now();
-    sizeVelocity = 0;
-    dragRel = 0;
-
-    cancelAnimationFrame(sizeAnimRAF);
-    ui.carousel?.classList.add('dragging');
-  }
-
-  function sizeMove(x) {
-    if (!sizeDragging) return;
-
-    const now = performance.now();
-    const dt = now - sizeLastTime || 1;
-
-    sizeVelocity = (x - sizeLastX) / dt;
-    sizeLastX = x;
-    sizeLastTime = now;
-
-    dragRel = (sizeStartX - x) / SIZE_STEP;
-    applyDragOffset(dragRel);
-  }
-
-  function sizeEnd() {
-    if (!sizeDragging) return;
-    sizeDragging = false;
+  function sizeEnd(cancelled) {
+    if (!dragging) return;
+    dragging = false;
+    dragId = null;
     ui.carousel?.classList.remove('dragging');
-
-    const momentumBoost = -sizeVelocity * 0.18;
-    const totalRel = dragRel + momentumBoost;
-    const steps = Math.round(totalRel);
-    const clampedSteps = Math.sign(steps) * Math.min(Math.abs(steps), 1);
-
-    if (clampedSteps !== 0) {
-      goToSize(state.size + clampedSteps, true);
+    if (performance.now() - lastMoveT > 80) fingerV = 0; // سرعة قديمة لا تُحسب زخماً
+    if (cancelled || dragMoved < 6) {
+      // نقرة على دائرة جانبية تختارها، ونقرة المركز لا تفعل شيئاً
+      posTarget = Math.round(posTarget);
     } else {
-      goToSize(state.size, true);
+      // إسقاط بالزخم: قد يتجاوز أكثر من مقاس بسحبة قوية
+      posTarget = Math.round(pos + fingerV * 0.22);
+      posV = clamp(fingerV, -6, 6);
     }
-
-    dragRel = 0;
-    sizeVelocity = 0;
+    if (reducedMotion) { snapSizes(); return; }
+    kickSizes();
   }
 
-  function bindSizeEvents() {
-    if (!ui.carousel) return;
-
-    ui.carousel.addEventListener('mousedown', e => {
-      e.preventDefault();
-      sizeStart(e.clientX);
+  if (ui.carousel) {
+    ui.carousel.addEventListener('pointerdown', e => {
+      if (dragging) return;
+      dragging = true;
+      dragId = e.pointerId;
+      dragStartX = lastX = e.clientX;
+      dragStartPos = posTarget;
+      dragMoved = 0;
+      fingerV = 0;
+      lastMoveT = performance.now();
+      ui.carousel.classList.add('dragging');
+      ui.carousel.setPointerCapture?.(e.pointerId);
     });
-
-    window.addEventListener('mousemove', e => sizeMove(e.clientX));
-    window.addEventListener('mouseup', () => sizeEnd());
-
-    ui.carousel.addEventListener('touchstart', e => {
-      if (e.touches?.[0]) sizeStart(e.touches[0].clientX);
-    }, { passive: true });
-
-    window.addEventListener('touchmove', e => {
-      if (sizeDragging && e.touches?.[0]) sizeMove(e.touches[0].clientX);
-    }, { passive: true });
-
-    window.addEventListener('touchend', () => sizeEnd());
+    ui.carousel.addEventListener('pointermove', e => {
+      if (!dragging || e.pointerId !== dragId) return;
+      const now = performance.now();
+      const dt = (now - lastMoveT) / 1000;
+      if (dt > 0) {
+        fingerV = fingerV * 0.7 + (-(e.clientX - lastX) / PX_PER_SIZE / dt) * 0.3;
+        lastX = e.clientX;
+        lastMoveT = now;
+      }
+      dragMoved = Math.max(dragMoved, Math.abs(e.clientX - dragStartX));
+      posTarget = dragStartPos - (e.clientX - dragStartX) / PX_PER_SIZE;
+      if (reducedMotion) { snapSizes(); return; }
+      kickSizes();
+    });
+    ui.carousel.addEventListener('pointerup', e => {
+      if (e.pointerId !== dragId) return;
+      if (dragMoved < 6) {
+        // تحديد الدائرة المنقورة من موضعها الحالي
+        const rect = ui.carousel.getBoundingClientRect();
+        const rel = (e.clientX - (rect.left + rect.width / 2)) / (window.innerWidth <= 640 ? 100 : 130);
+        posTarget = Math.round(pos + clamp(rel, -1, 1));
+      }
+      sizeEnd(false);
+    });
+    ui.carousel.addEventListener('pointercancel', e => {
+      if (e.pointerId === dragId) sizeEnd(true);
+    });
   }
-  bindSizeEvents();
+  renderSizes();
 
 
   return { showSlide, goToSize, renderSizeCarousel };

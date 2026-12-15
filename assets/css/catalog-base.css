@@ -169,3 +169,5 @@ a{color:inherit;text-decoration:none}
 .size-item.pos-hidden{opacity:0;transform:translateX(0) scale(.4) translateZ(-200px);pointer-events:none;z-index:0}
 .size-active-label{text-align:center;margin-top:14px;font-size:.7rem;letter-spacing:.22em;color:rgba(255,255,255,.28);text-transform:uppercase}
 
+/* دوائر المقاس: حجم ثابت والتصغير بالتحويل فقط (حركة نابض) */
+.size-item{width:104px;height:104px;font-size:1.3rem;border:2px solid rgba(255,255,255,.55);background:radial-gradient(circle at 40% 30%,rgba(255,255,255,.18),rgba(255,255,255,.06) 60%),rgba(255,255,255,.08);color:#fff;transition:none}
