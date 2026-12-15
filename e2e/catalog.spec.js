@@ -5,7 +5,7 @@ const { test, expect } = require('@playwright/test');
 
 async function mockOrderApi(page, { orderStatus = 202, statusBody = { success: true, status: 'success' } } = {}) {
   const payloads = [];
-  await page.route('https://botzakvela.onrender.com/**', async route => {
+  await page.route('https://botzakvela.zakvela.workers.dev/**', async route => {
     const url = route.request().url();
     if (url.includes('/order/status/')) {
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(statusBody) });

@@ -1,6 +1,6 @@
 /* شبكة الطلبات: نقاط النهاية واستطلاع حالة الطلب. */
-export const ORDER_API = 'https://botzakvela.onrender.com/order';
-export const ORDER_STATUS_API = 'https://botzakvela.onrender.com/order/status';
+export const ORDER_API = 'https://botzakvela.zakvela.workers.dev/order';
+export const ORDER_STATUS_API = 'https://botzakvela.zakvela.workers.dev/order/status';
 export const SOFT_WAIT_MS = 12000;
 export const HARD_TIMEOUT_MS = 25000;
 const STATUS_POLL_INTERVAL_MS = 2000;
