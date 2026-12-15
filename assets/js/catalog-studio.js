@@ -1,3 +1,5 @@
+import { fontState, initFontPicker } from './modules/studio-font.js';
+
 /* استوديو تصميم النص/الصورة — يُحمَّل بعد catalog.js */
 /* ══════════════════════════════════════
    TEXT DESIGN STUDIO — LOGIC
@@ -65,7 +67,6 @@ const designToggleWrap   = document.getElementById('tdzDesignToggleWrap');
     { minPx: 10, maxPx: 18, price: 1800, label: 'نص صغير' },
     { minPx: 20, maxPx: 40, price: 2000, label: 'نص كبير' },
   ];
-  let fontWidthMultiplier = 1.0;
 
   
 
@@ -77,7 +78,7 @@ const designToggleWrap   = document.getElementById('tdzDesignToggleWrap');
   
 
   function getTextPriceInfo(px) {
-    const eff = Math.round(px * fontWidthMultiplier);
+    const eff = Math.round(px * fontState.widthMultiplier);
     for (const tier of FONT_SIZE_PRICE_TIERS) {
       if (eff >= tier.minPx && eff <= tier.maxPx) return tier;
     }
@@ -286,7 +287,7 @@ imageLayerImg?.addEventListener('load', recalcDesignSurcharge);
     if (textVal && textLayer) {
       const tr = textLayer.getBoundingClientRect();
       ctx.save();
-      ctx.font = `700 ${Math.round(fontSize * dynamicZoom)}px "${customFontFamily||activeFontFamily||'Tajawal'}", Tajawal, sans-serif`;
+      ctx.font = `700 ${Math.round(fontSize * dynamicZoom)}px "${fontState.custom||fontState.active||'Tajawal'}", Tajawal, sans-serif`;
       ctx.fillStyle = currentColor === 'black' ? '#fff' : '#111';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'rtl';
       ctx.fillText(textVal,
@@ -560,7 +561,7 @@ async function exportDesignPNG() {
   if (document.fonts?.ready) {
     try { await document.fonts.ready; } catch {}
   }
-const exportFamily = customFontFamily || activeFontFamily || 'Tajawal';
+const exportFamily = fontState.custom || fontState.active || 'Tajawal';
 await document.fonts.load(`700 ${Math.max(8, Math.round(fontSize))}px "${exportFamily}"`).catch(() => {});
   const stageRect = stageEl.getBoundingClientRect();
   if (!stageRect.width || !stageRect.height) throw new Error('INVALID_STAGE');
@@ -615,7 +616,7 @@ await document.fonts.load(`700 ${Math.max(8, Math.round(fontSize))}px "${exportF
     const maxLineWidth = Math.max(40, ((textRect.width - 12) / stageRect.width) * EXPORT_SIZE);
 
     ctx.save();
-    const exportFamily = customFontFamily || activeFontFamily || 'Tajawal';
+    const exportFamily = fontState.custom || fontState.active || 'Tajawal';
     
 ctx.font = `700 ${exportFontSize}px "${exportFamily}", Tajawal, system-ui, sans-serif`;
     ctx.fillStyle = currentColor === 'black' ? '#ffffff' : '#111111';
@@ -708,134 +709,8 @@ saveBtn?.addEventListener('click', async () => {
 });
 
   
-/* ══════════════════════════════════════
-   FONT PICKER LOGIC
-══════════════════════════════════════ */
+initFontPicker({ textEl, markUnsaved, recalcDesignSurcharge });
 
-
-let activeFontFamily = 'Tajawal';
-let customFontFamily = null;
-let loadedFonts = new Set();
-
-function applyFontToStage(family) {
-  activeFontFamily = family;
-  if (textEl) textEl.style.fontFamily = `"${family}", Tajawal, system-ui, sans-serif`;
-  markUnsaved();
-}
-
-
-
-
-/* ── رفع الخط المخصص ── */
-const fontDropzone  = document.getElementById('tdzFontDropzone');
-const fontFileInput = document.getElementById('tdzFontFileInput');
-const fontAccepted  = document.getElementById('tdzFontAccepted');
-const fontDzInner   = document.getElementById('tdzFontDzInner');
-const fontNameEl    = document.getElementById('tdzFontName');
-const fontRemoveBtn = document.getElementById('tdzFontRemoveBtn');
-
-const ALLOWED_FONT_EXT = ['.ttf', '.otf', '.woff', '.woff2'];
-
-function fontExtOk(filename) {
-  return ALLOWED_FONT_EXT.some(ext => filename.toLowerCase().endsWith(ext));
-}
-
-function prettyFontName(filename) {
-  return filename.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ');
-}
-
-async function applyCustomFont(file) {
-  if (!fontExtOk(file.name)) {
-    fontDropzone.classList.add('shake');
-    setTimeout(() => fontDropzone.classList.remove('shake'), 460);
-    window.showToast?.('صيغة الخط غير مدعومة. استخدم TTF أو OTF أو WOFF.', 'خطأ', 'error');
-    return;
-  }
-
-  try {
-    const arrayBuffer = await file.arrayBuffer();
-    const blob = new Blob([arrayBuffer], { type: file.type || 'font/ttf' });
-    const blobUrl = URL.createObjectURL(blob);
-    const familyName = `CustomFont_${Date.now()}`;
-
-    const face = new FontFace(familyName, `url(${blobUrl})`);
-    await face.load();
-    document.fonts.add(face);
-    await document.fonts.ready.catch(() => {});
-    loadedFonts.add(familyName);
-    customFontFamily = familyName;
-
-    try {
-      const _tc = document.createElement('canvas');
-      const _tx = _tc.getContext('2d');
-      const _ts = 'أبجد هوزحطي';
-      _tx.font = `700 42px "Tajawal"`;
-      const _bw = _tx.measureText(_ts).width;
-      _tx.font = `700 42px "${familyName}"`;
-      const _cw = _tx.measureText(_ts).width;
-      fontWidthMultiplier = (_bw > 0) ? Math.max(1.0, _cw / _bw) : 1.0;
-    } catch { fontWidthMultiplier = 1.0; }
-
-    // تحديث واجهة الدروب زون
-    if (fontNameEl) fontNameEl.textContent = prettyFontName(file.name);
-    if (fontDzInner) fontDzInner.style.display = 'none';
-    if (fontAccepted) fontAccepted.style.display = 'flex';
-
-    // إلغاء تحديد بطاقات المعرض
-    
-
-    applyFontToStage(familyName);
-    window.showToast?.('تم تحميل الخط بنجاح.', 'خط مخصص', 'ok');
-  } catch {
-    fontDropzone.classList.add('shake');
-    setTimeout(() => fontDropzone.classList.remove('shake'), 460);
-    window.showToast?.('تعذّر قراءة ملف الخط. جرّب ملفاً آخر.', 'خطأ', 'error');
-  }
-}
-
-fontDropzone?.addEventListener('click', () => {
-  if (fontAccepted?.style.display === 'flex') return;
-  fontFileInput?.click();
-});
-fontDropzone?.addEventListener('keydown', e => {
-  if ((e.key === 'Enter' || e.key === ' ') && fontAccepted?.style.display !== 'flex') {
-    e.preventDefault();
-    fontFileInput?.click();
-  }
-});
-fontFileInput?.addEventListener('change', () => {
-  const f = fontFileInput.files?.[0];
-  if (f) applyCustomFont(f);
-  fontFileInput.value = '';
-});
-
-['dragenter','dragover'].forEach(ev => {
-  fontDropzone?.addEventListener(ev, e => {
-    e.preventDefault();
-    if (fontAccepted?.style.display === 'flex') return;
-    fontDropzone.classList.add('drag-over');
-  });
-});
-['dragleave','drop'].forEach(ev => {
-  fontDropzone?.addEventListener(ev, e => {
-    e.preventDefault();
-    fontDropzone.classList.remove('drag-over');
-  });
-});
-fontDropzone?.addEventListener('drop', e => {
-  const f = e.dataTransfer?.files?.[0];
-  if (f) applyCustomFont(f);
-});
-
-fontRemoveBtn?.addEventListener('click', e => {
-  e.stopPropagation();
-  customFontFamily = null;
-  fontWidthMultiplier = 1.0;
-  if (fontAccepted) fontAccepted.style.display = 'none';
-  if (fontDzInner) fontDzInner.style.display = '';
-  applyFontToStage('Tajawal');
-  recalcDesignSurcharge();
-});
   /* ── تهيئة أولية ── */
   applyColor('white');
   applySize(42);
