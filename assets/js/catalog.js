@@ -6,7 +6,7 @@ import { state } from './modules/state.js';
 import { createSheet } from './modules/sheet.js';
 import './modules/price-longpress.js';
 import './modules/design-upload.js';
-import { createSlider, SIZES } from './modules/slider.js?v=3';
+import { createSlider, SIZES } from './modules/slider.js?v=4';
 import { createOrder } from './modules/order.js';
 
 window.showToast = showToast;

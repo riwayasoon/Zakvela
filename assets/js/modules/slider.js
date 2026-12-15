@@ -319,9 +319,126 @@ export function createSlider(ui) {
   // منحنى على |rel|: قيم عند 0 و1 و2 مطابقة للأحجام/الشفافية السابقة
   const curve = (a, v0, v1, v2) => a <= 1 ? lerp(v0, v1, a) : lerp(v1, v2, a - 1);
 
+  /* ── كرات بلور أسود بإضاءة WebGL حقيقية ──
+     سطح كرة رياضي لكل بكسل: Diffuse + Specular + Fresnel + انعكاس بيئة،
+     مصدر ضوء واحد، وظل تماس. يرسم فقط عند تغيّر الموضع. */
+  const crystal = (() => {
+    if (!ui.carousel) return null;
+    const canvas = document.createElement('canvas');
+    canvas.className = 'size-crystal';
+    canvas.setAttribute('aria-hidden', 'true');
+    const gl = canvas.getContext('webgl', { alpha: true, antialias: true });
+    if (!gl) return null;
+    const vs = `attribute vec2 p; void main(){ gl_Position = vec4(p,0.,1.); }`;
+    const fs = `
+      precision highp float;
+      uniform vec2 uRes;
+      uniform vec4 uS[4];      // cx, cy, r, alpha (بكسل جهاز، y من الأعلى)
+      uniform float uRoll;     // إزاحة الضوء مع سرعة التدحرج
+      vec3 shade(vec2 p, float roll){
+        float z = sqrt(max(0.0, 1.0 - dot(p,p)));
+        vec3 n = vec3(p.x, -p.y, z);
+        vec3 light = normalize(vec3(-0.55 + roll, 0.75, 0.65));
+        vec3 view = vec3(0.0, 0.0, 1.0);
+        vec3 hv = normalize(light + view);
+        float diff = max(dot(n, light), 0.0);
+        float spec = pow(max(dot(n, hv), 0.0), 110.0);
+        float specSoft = pow(max(dot(n, hv), 0.0), 18.0);
+        float fres = pow(1.0 - z, 3.0);
+        vec3 refl = reflect(-view, n);
+        float env = smoothstep(-0.9, 0.9, refl.y);
+        vec3 col = vec3(0.012, 0.012, 0.016);            // بلور أسود
+        col += vec3(0.10, 0.11, 0.13) * diff * diff;     // انتشار
+        col += vec3(0.35, 0.38, 0.44) * env * (0.25 + 0.75 * fres); // انعكاس بيئة
+        col += vec3(0.9) * specSoft * 0.18;              // توهج واسع
+        col += vec3(1.0) * spec * 1.4;                   // لمعة مرآوية حادة
+        col += vec3(0.55, 0.62, 0.75) * fres * 0.55;     // حافة فرينل
+        float bounce = max(dot(n, normalize(vec3(0.2,-1.0,0.35))), 0.0);
+        col += vec3(0.05,0.055,0.07) * bounce * bounce;  // إضاءة ارتدادية سفلية
+        return col;
+      }
+      void main(){
+        vec2 frag = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
+        vec4 outCol = vec4(0.0);
+        // ظلال التماس أولاً
+        for (int i = 0; i < 4; i++) {
+          vec4 s = uS[i];
+          if (s.z <= 0.0) continue;
+          vec2 d = (frag - vec2(s.x, s.y + s.z * 0.92)) / vec2(s.z * 0.85, s.z * 0.20);
+          float sh = smoothstep(1.0, 0.0, dot(d,d)) * 0.45 * s.w;
+          outCol = mix(outCol, vec4(0.0,0.0,0.0,1.0), sh);
+        }
+        // الكرات من الأبعد للأقرب (مرتبة في JS)
+        for (int i = 0; i < 4; i++) {
+          vec4 s = uS[i];
+          if (s.z <= 0.0) continue;
+          vec2 p = (frag - s.xy) / s.z;
+          float d2 = dot(p,p);
+          if (d2 > 1.0) continue;
+          float aa = smoothstep(1.0, 0.985, sqrt(d2));
+          vec3 col = shade(p, uRoll);
+          outCol = mix(outCol, vec4(col, 1.0), aa * s.w);
+        }
+        gl_FragColor = outCol;
+      }`;
+    function shader(type, src) {
+      const sh = gl.createShader(type);
+      gl.shaderSource(sh, src);
+      gl.compileShader(sh);
+      return gl.getShaderParameter(sh, gl.COMPILE_STATUS) ? sh : null;
+    }
+    const vsh = shader(gl.VERTEX_SHADER, vs);
+    const fsh = shader(gl.FRAGMENT_SHADER, fs);
+    if (!vsh || !fsh) return null;
+    const prog = gl.createProgram();
+    gl.attachShader(prog, vsh);
+    gl.attachShader(prog, fsh);
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+    gl.useProgram(prog);
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, 'p');
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    const uRes = gl.getUniformLocation(prog, 'uRes');
+    const uS = gl.getUniformLocation(prog, 'uS');
+    const uRoll = gl.getUniformLocation(prog, 'uRoll');
+    ui.carousel.prepend(canvas);
+    ui.carousel.classList.add('crystal');
+    return {
+      draw(states, roll) {
+        const w = ui.carousel.clientWidth, h = ui.carousel.clientHeight;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const W = Math.round(w * dpr), H = Math.round(h * dpr);
+        if (canvas.width !== W || canvas.height !== H) {
+          canvas.width = W; canvas.height = H;
+          gl.viewport(0, 0, W, H);
+        }
+        const data = new Float32Array(16);
+        states.forEach((s, i) => {
+          data[i*4]   = (w / 2 + s.tx) * dpr;
+          data[i*4+1] = (h / 2) * dpr;
+          data[i*4+2] = 52 * s.sc * dpr;
+          data[i*4+3] = s.op;
+        });
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.uniform2f(uRes, W, H);
+        gl.uniform4fv(uS, data);
+        gl.uniform1f(uRoll, roll);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      },
+    };
+  })();
+
   function renderSizes() {
     const spacing = window.innerWidth <= 640 ? 100 : 130;
     const far = window.innerWidth <= 640 ? 65 : 80;
+    const states = [];
     sizeItems.forEach((el, i) => {
       const rel = wrapRel(i - pos);
       const a = Math.abs(rel);
@@ -331,9 +448,11 @@ export function createSlider(ui) {
       if (a > 1.8) op *= (2 - a) / 0.2; // إخفاء قفزة الالتفاف عند الطرف
       el.style.transform = `translateX(${tx.toFixed(1)}px) scale(${sc.toFixed(3)}) translateZ(0)`;
       el.style.opacity = op.toFixed(3);
-      el.style.zIndex = String(10 - Math.round(a * 3));
+      el.style.zIndex = String(20 - Math.round(a * 3));
       el.classList.toggle('pos-0', a < 0.5);
+      states.push({ tx, sc, op, a });
     });
+    if (crystal) crystal.draw(states.sort((x, y) => y.a - x.a), clamp(posV * 0.06, -0.35, 0.35));
     const nearest = wrapToArrayIndex(Math.round(pos), SIZES.length);
     if (nearest !== state.size) {
       state.size = nearest;
