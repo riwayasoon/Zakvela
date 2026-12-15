@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8"/>
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data: blob:; img-src 'self' data: blob:; connect-src 'self' https://botzakvela.onrender.com; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data: blob:; img-src 'self' data: blob:; connect-src 'self' https://botzakvela.onrender.com; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
 <title>ZAKVELA | 360° View</title>
@@ -63,9 +63,9 @@
 
       <!-- zoom controls -->
       <div class="zoom-bar">
-        <div class="zoom-btn" onclick="doZoom(0.25)" title="تكبير">+</div>
-        <div class="zoom-btn" onclick="doZoom(-0.25)" title="تصغير">−</div>
-        <div class="zoom-btn" onclick="resetZoom()" title="إعادة" style="font-size:.6rem;letter-spacing:.02em">FIT</div>
+        <div class="zoom-btn" data-action="zoom-in" title="تكبير">+</div>
+        <div class="zoom-btn" data-action="zoom-out" title="تصغير">−</div>
+        <div class="zoom-btn" data-action="zoom-reset" title="إعادة" style="font-size:.6rem;letter-spacing:.02em">FIT</div>
       </div>
     </div>
   </div>
@@ -74,8 +74,8 @@
   <div class="controls">
 
     <div class="color-row">
-      <div class="cdot cdot-white active" onclick="setColor('white',this)" title="أبيض"></div>
-      <div class="cdot cdot-black"        onclick="setColor('black',this)" title="أسود"></div>
+      <div class="cdot cdot-white active" data-action="color-white" title="أبيض"></div>
+      <div class="cdot cdot-black"        data-action="color-black" title="أسود"></div>
     </div>
 
     <div class="info-bar">
@@ -104,7 +104,7 @@
   </div>
 </div>
 
-<button class="auto-btn" id="autoBtn" onclick="toggleAuto()">
+<button class="auto-btn" id="autoBtn" data-action="toggle-auto">
   <span class="spin-ico" id="spinIco">↻</span>
   <span id="autoTxt">دوران تلقائي</span>
 </button>

@@ -412,10 +412,17 @@ window.addEventListener('resize', ()=>{ updateScrub(); });
 /* ══════════════════════════════════════════════
    EXPOSE GLOBALS
 ══════════════════════════════════════════════ */
-window.setColor  = setColor;
-window.toggleAuto= toggleAuto;
-window.doZoom    = doZoom;
-window.resetZoom = resetZoom;
+const SPIN_ACTIONS = {
+  'zoom-in': () => doZoom(0.25),
+  'zoom-out': () => doZoom(-0.25),
+  'zoom-reset': () => resetZoom(),
+  'color-white': el => setColor('white', el),
+  'color-black': el => setColor('black', el),
+  'toggle-auto': () => toggleAuto(),
+};
+document.querySelectorAll('[data-action]').forEach(el => {
+  el.addEventListener('click', () => SPIN_ACTIONS[el.dataset.action]?.(el));
+});
 
 /* ══════════════════════════════════════════════
    INIT
