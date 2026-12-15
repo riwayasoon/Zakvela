@@ -174,3 +174,30 @@ test('held pull does not flick-refresh on release', async ({ page }) => {
   await page.waitForTimeout(1200);
   expect(await page.evaluate(() => window.__ptrMarker)).toBe(1); // لا إعادة تحميل
 });
+
+test('completed pull shrinks shape to refresh circle', async ({ page }) => {
+  await page.goto('/catalog.html');
+  await page.evaluate(async () => {
+    const touch = y => new Touch({ identifier: 9, target: document.body, clientY: y });
+    const fire = (type, y) => document.dispatchEvent(new TouchEvent(type, {
+      touches: type === 'touchend' ? [] : [touch(y)],
+      changedTouches: [touch(y)], bubbles: true, cancelable: true,
+    }));
+    fire('touchstart', 100);
+    for (let y = 120; y <= 420; y += 20) {
+      fire('touchmove', y);
+      await new Promise(r => setTimeout(r, 16));
+    }
+    await new Promise(r => setTimeout(r, 300));
+    fire('touchend', 420);
+  });
+  await page.waitForTimeout(500);
+  const shape = await page.evaluate(() => {
+    const r = document.querySelector('.ptr-rect');
+    return { w: parseFloat(r.getAttribute('width')), h: parseFloat(r.getAttribute('height')),
+             t: document.querySelector('.ptr-text').textContent };
+  });
+  expect(shape.h).toBeLessThan(30);
+  expect(shape.w).toBeGreaterThan(20);
+  expect(shape.t).toBe('Refreshing...');
+});
