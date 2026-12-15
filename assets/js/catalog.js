@@ -2,14 +2,13 @@ import { DZ_REGIONS, DELIVERY_PRICES } from './modules/data.js';
 import { zvSound } from './modules/sound.js';
 import { showToast, hideToast } from './modules/toast.js';
 import { BASE_PRICE, BASE_PRICE_OLD, getDiscountByQty, roundPrice } from './modules/pricing.js';
-import { ORDER_API, SOFT_WAIT_MS, HARD_TIMEOUT_MS, waitForOrderSettlement } from './modules/order-api.js';
 import { state } from './modules/state.js';
 import { createSheet } from './modules/sheet.js';
-import { startSubmitWater, stopSubmitWater } from './modules/water.js';
 import './modules/copy-guard.js';
 import './modules/price-longpress.js';
 import './modules/design-upload.js';
 import { createSlider, SIZES } from './modules/slider.js';
+import { createOrder } from './modules/order.js';
 
 window.showToast = showToast;
 window.zvSound = zvSound;
@@ -18,7 +17,6 @@ window.hideToast = hideToast;
 (() => {
 'use strict';
 
-const ORDER_ID_KEY = 'zakvela_order_id_v1';
 
 const $ = id => document.getElementById(id);
 const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
@@ -249,103 +247,6 @@ function hideDeliveryPrice() {
   const card = $('deliveryReveal');
   if (card) card.classList.remove('show');
 }
-
-/* ── ORDER ID ── */
-let submitLock = false;
-
-function makeFallbackUuid() {
-  return `order-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
-}
-
-function generateOrderId() {
-  try {
-    if (window.crypto && typeof window.crypto.randomUUID === 'function') {
-      return window.crypto.randomUUID();
-    }
-  } catch {}
-  return makeFallbackUuid();
-}
-
-function ensureOrderId() {
-  let id = '';
-  try {
-    id = sessionStorage.getItem(ORDER_ID_KEY) || '';
-  } catch {
-    id = '';
-  }
-
-  if (!id) {
-    id = generateOrderId();
-    try {
-      sessionStorage.setItem(ORDER_ID_KEY, id);
-    } catch {}
-  }
-
-  return id;
-}
-
-function clearOrderId() {
-  try {
-    sessionStorage.removeItem(ORDER_ID_KEY);
-  } catch {}
-}
-
-
-
-ensureOrderId();
-
-
-
-
-/* ── NETWORK HELPERS ── */
-function createFetchTimeout(ms) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), ms);
-
-  return {
-    controller,
-    timer,
-    clear() {
-      clearTimeout(timer);
-    }
-  };
-}
-
-
-function showSuccessUI() {
-  zvSound.stopWaterLoop();
-  zvSound.playWaveCrash();
-  if (ui.formWrap) ui.formWrap.style.display = 'none';
-  if (ui.successMsg) ui.successMsg.classList.add('show');
-  showToast('تم استلام الطلب بنجاح.', 'تم الإرسال', 'ok');
-}
-
-function showFailedUI() {
-  showToast('تعذر تأكيد الطلب من الخادم.', 'فشل التأكيد', 'error');
-}
-
-function showTimeoutUI() {
-  showToast('انتهت مهلة الطلب ولم يصل تأكيد الاستلام.', 'انتهت المهلة', 'warn');
-}
-
-async function resolveAfterUncertainOutcome(orderId) {
-  const result = await waitForOrderSettlement(orderId);
-
-  if (result.state === 'success') {
-    clearOrderId();
-    showSuccessUI();
-    return true;
-  }
-
-  if (result.state === 'failed') {
-    showFailedUI();
-    return false;
-  }
-
-  showTimeoutUI();
-  return false;
-}
-
 
 const { showSlide, goToSize, renderSizeCarousel } = createSlider(ui);
 
@@ -627,177 +528,12 @@ function getSelectedDeliveryPrice() {
   return info.desk ?? info.home ?? null;
 }
 
-/* ── SUBMIT ── */
-  async function submitOrder() {
-    if (submitLock) return;
-    submitLock = true;
-
-    const name    = ui.fName?.value.trim() || '';
-    const phone   = ui.fPhone?.value.trim() || '';
-    const color   = ui.fColor?.value || '';
-    const size    = ui.sizeCurrent?.textContent || 'M';
-    const qty     = ui.fQty?.value || '';
-    const wilaya  = ui.fWilaya?.value || '';
-    const region  = ui.fRegion?.value || '';
-    const notes   = ui.fNotes?.value.trim() || '';
-    const deliveryPrice = getSelectedDeliveryPrice();
-const designImage = document.getElementById('fDesignImage')?.value || null;
-if (!name || !phone) {
-      showToast('الرجاء ملء الاسم ورقم الهاتف.', 'حقول مطلوبة', 'error');
-      submitLock = false;
-      return;
-    }
-    if (!wilaya) {
-      showToast('الرجاء اختيار الولاية.', 'بيانات الموقع ناقصة', 'error');
-      submitLock = false;
-      return;
-    }
-    if (state.deliveryMode === 'home' && !region) {
-      showToast('الرجاء اختيار المنطقة / البلدية للتوصيل إلى المنزل.', 'بيانات الموقع ناقصة', 'error');
-      submitLock = false;
-      return;
-    }
-    const _tdzStatus = window.tdzDesignStatus?.();
-    if (_tdzStatus?.needsSave && !_tdzStatus?.isSaved) {
-      showToast('لا تنس حفظ تصميمك قبل المتابعة', 'على مهلك', 'warn');
-      submitLock = false;
-      return;
-    }
-    const textDesignImage = await (window.getTextDesignImage ? window.getTextDesignImage() : Promise.resolve(null));
-    const city    = state.deliveryMode === 'home' ? `${wilaya} - ${region}` : wilaya;
-    const orderId = ensureOrderId();
-
-    const btn     = ui.submitBtn;
-    const oldText = btn?.querySelector('.submit-btn-label')?.textContent || btn?.textContent || '';
-
-    if (btn) {
-      btn.disabled = true;
-      btn.dataset.originalText = oldText;
-      const lbl = btn.querySelector('.submit-btn-label');
-      if (lbl) lbl.textContent = 'جارٍ الإرسال...';
-      btn.classList.add('sending');
-      startSubmitWater(btn);
-    }
-
-    const softNoticeTimer = setTimeout(() => {
-      showToast('ما زال الطلب قيد الإرسال، انتظر قليلاً.', 'جارٍ الإرسال', 'warn');
-    }, SOFT_WAIT_MS);
-
-    const { controller, timer } = createFetchTimeout(HARD_TIMEOUT_MS);
-
-    try {
-    
-    
-      const res = await fetch(ORDER_API, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: controller.signal,
-        body: JSON.stringify({
-  orderId,
-  name,
-  phone,
-  color,
-  size,
-  qty,
-  city,
-  notes,
-  deliveryMode: state.deliveryMode,
-  deliveryPrice,
-  designSurcharge: state.designSurcharge,
-  items: itemSpecs.length > 0 ? itemSpecs : null,
-  designImage,
-  textDesignImage
-})
-      });
-
-      let data = {};
-      try {
-        data = await res.json();
-      } catch {
-        data = {};
-      }
-
-      if (res.ok && data.success) {
-        clearOrderId();
-        showSuccessUI();
-        return;
-      }
-
-      if (data?.status === 'processing' || data?.error === 'ORDER_PROCESSING') {
-        await resolveAfterUncertainOutcome(orderId);
-        return;
-      }
-
-      if (
-        data?.error === 'TELEGRAM_TIMEOUT' ||
-        data?.error === 'TELEGRAM_SEND_FAILED' ||
-        data?.error === 'SERVER_ERROR'
-      ) {
-        await resolveAfterUncertainOutcome(orderId);
-        return;
-      }
-
-      await resolveAfterUncertainOutcome(orderId);
-    } catch {
-      await resolveAfterUncertainOutcome(orderId);
-    } finally {
-      clearTimeout(timer);
-      clearTimeout(softNoticeTimer);
-
-      if (btn) {
-        stopSubmitWater(btn);
-        btn.disabled = false;
-        btn.classList.remove('sending');
-        const lbl = btn.querySelector('.submit-btn-label');
-        if (lbl) lbl.textContent = btn.dataset.originalText || oldText;
-      }
-
-      submitLock = false;
-    }
-  }
-
-  /* ── RESET ── */
-  function resetForm() {
-    if (ui.fName)  ui.fName.value = '';
-    if (ui.fPhone) ui.fPhone.value = '';
-    if (ui.fNotes) ui.fNotes.value = '';
-
-    ui.fWilaya.value = '';
-    ui.fRegion.value = '';
-
-    wilayaTriggerText.textContent = 'اختر الولاية...';
-    wilayaTriggerText.classList.add('placeholder');
-
-    regionTriggerText.textContent = 'اختر المنطقة...';
-    regionTriggerText.classList.add('placeholder');
-
-    regionTrigger.classList.add('disabled');
-    ui.regionAnim.classList.remove('show');
-    hideDeliveryPrice();
-
-    setDeliveryMode('desk');
-
-    if (ui.fQty)   ui.fQty.value = '1';
-    if (ui.qtyNum) ui.qtyNum.textContent = '1';
-
-    if (ui.fColor)   ui.fColor.value = 'أبيض';
-    if (ui.sumColor) ui.sumColor.textContent = 'أبيض';
-    if (ui.sumDot)   ui.sumDot.className = 'sum-dot white';
-    if (ui.sumSize)  ui.sumSize.textContent = 'M';
-    if (ui.sizeCurrent) ui.sizeCurrent.textContent = 'M';
-
-    buildPicker(1);
-    updatePriceDisplay(1);
-
-    state.slide = 0;
-    state.size  = 0;
-    showSlide(0, false);
-    goToSize(0, false);
-
-    if (ui.submitBtn)  stopSubmitWater(ui.submitBtn);
-    if (ui.formWrap)   ui.formWrap.style.display = '';
-    if (ui.successMsg) ui.successMsg.classList.remove('show');
-  }
+  const { submitOrder, resetForm } = createOrder({
+    ui, wilayaTriggerText, regionTriggerText, regionTrigger,
+    hideDeliveryPrice, setDeliveryMode, buildPicker, updatePriceDisplay,
+    showSlide, goToSize, getSelectedDeliveryPrice,
+    getItemSpecs: () => itemSpecs,
+  });
 
   /* ── EASTER EGG ── */
   (() => {

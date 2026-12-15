@@ -118,3 +118,11 @@ test('size carousel drag changes size', async ({ page }) => {
   await page.waitForTimeout(600);
   await expect(page.locator('#sumSize')).not.toHaveText('M');
 });
+
+test('empty submit shows validation and sends nothing', async ({ page }) => {
+  const payloads = await mockOrderApi(page);
+  await page.goto('/catalog.html');
+  await page.click('.submit-btn');
+  await expect(page.locator('#luxToast')).toBeVisible();
+  expect(payloads).toHaveLength(0);
+});
