@@ -3,6 +3,8 @@ import { zvSound } from './modules/sound.js';
 import { showToast, hideToast } from './modules/toast.js';
 import { BASE_PRICE, BASE_PRICE_OLD, getDiscountByQty, roundPrice } from './modules/pricing.js';
 import { ORDER_API, SOFT_WAIT_MS, HARD_TIMEOUT_MS, waitForOrderSettlement } from './modules/order-api.js';
+import { state } from './modules/state.js';
+import { createSheet } from './modules/sheet.js';
 
 window.showToast = showToast;
 window.hideToast = hideToast;
@@ -49,89 +51,7 @@ const ui = {
 };
 
 
-/* ══════════════════════════════════════
-   LUXURY BOTTOM-SHEET SELECT SYSTEM
-══════════════════════════════════════ */
-let sheetOpen = false;
-let sheetOnSelect = null;
-
-const overlay  = $('luxSheetOverlay');
-const sheetTitleEl = $('luxSheetTitle');
-const sheetSearch  = $('luxSheetSearch');
-const sheetList    = $('luxSheetList');
-
-function openSheet(mode, title, items, selectedValue, onSelect) {
-  sheetOnSelect = onSelect;
-  sheetTitleEl.textContent = title;
-  sheetSearch.value = '';
-  renderSheetItems(items, selectedValue);
-  overlay.classList.add('show');
-  sheetOpen = true;
-  document.body.style.overflow = 'hidden';
-  setTimeout(() => sheetSearch.focus(), 400);
-  // Store items for search
-  overlay._items    = items;
-  overlay._selected = selectedValue;
-}
-
-function closeSheet() {
-  overlay.classList.remove('show');
-  sheetOpen = false;
-  document.body.style.overflow = '';
-  sheetSearch.value = '';
-}
-
-function renderSheetItems(items, selectedValue, filterText) {
-  const filtered = filterText
-    ? items.filter(it => it.toLowerCase().includes(filterText.toLowerCase()))
-    : items;
-
-  sheetList.innerHTML = '';
-  if (!filtered.length) {
-    sheetList.innerHTML = '<div class="lux-sheet-empty">لا توجد نتائج</div>';
-    return;
-  }
-  filtered.forEach(item => {
-    const row = document.createElement('div');
-    row.className = 'lux-sheet-item' + (item === selectedValue ? ' selected' : '');
-    const label = document.createElement('span');
-    label.className = 'lux-sheet-item-label';
-    label.textContent = item;
-    const check = document.createElement('div');
-    check.className = 'lux-sheet-check';
-    const dot = document.createElement('div');
-    dot.className = 'lux-sheet-check-dot';
-    check.appendChild(dot);
-    row.append(label, check);
-    row.addEventListener('click', () => {
-      // Update selected in list
-      sheetList.querySelectorAll('.lux-sheet-item').forEach(r => r.classList.remove('selected'));
-      row.classList.add('selected');
-      overlay._selected = item;
-      if (sheetOnSelect) sheetOnSelect(item);
-      setTimeout(closeSheet, 180);
-    });
-    sheetList.appendChild(row);
-  });
-  // Scroll to selected
-  const sel = sheetList.querySelector('.selected');
-  if (sel) sel.scrollIntoView({ block: 'center' });
-}
-
-// Search filter — handled in INIT with clear button wiring
-
-// Close on overlay bg tap
-overlay.addEventListener('click', e => {
-  if (e.target === overlay) closeSheet();
-});
-
-// Escape key
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') {
-    if (sheetOpen) closeSheet();
-    else window.closeEgg?.();
-  }
-});
+const { openSheet, renderSheetItems, overlay, sheetSearch } = createSheet();
 
 /* ── WILAYA TRIGGER ── */
 const wilayaTrigger = $('wilayaTrigger');
@@ -206,27 +126,26 @@ const TIER_LABELS = {
   sud:    'جنوب',
 };
 
-let deliveryMode = 'desk';
 
 const homeDeliveryCol = $('deliveryAmountHome')?.closest('.home-col');
 const deskDeliveryCol = $('deliveryAmountDesk')?.closest('.desk-col');
 
 function refreshRegionAvailability() {
   const wilaya = ui.fWilaya?.value || '';
-  const canUseRegion = deliveryMode === 'home' && !!wilaya;
+  const canUseRegion = state.deliveryMode === 'home' && !!wilaya;
 
   if (homeDeliveryCol) {
-    homeDeliveryCol.classList.toggle('selected', deliveryMode === 'home');
+    homeDeliveryCol.classList.toggle('selected', state.deliveryMode === 'home');
     homeDeliveryCol.classList.remove('unavailable');
-    homeDeliveryCol.setAttribute('aria-pressed', deliveryMode === 'home' ? 'true' : 'false');
+    homeDeliveryCol.setAttribute('aria-pressed', state.deliveryMode === 'home' ? 'true' : 'false');
     homeDeliveryCol.setAttribute('role', 'button');
     homeDeliveryCol.tabIndex = 0;
   }
 
   if (deskDeliveryCol) {
-    deskDeliveryCol.classList.toggle('selected', deliveryMode === 'desk');
+    deskDeliveryCol.classList.toggle('selected', state.deliveryMode === 'desk');
     deskDeliveryCol.classList.remove('unavailable');
-    deskDeliveryCol.setAttribute('aria-pressed', deliveryMode === 'desk' ? 'true' : 'false');
+    deskDeliveryCol.setAttribute('aria-pressed', state.deliveryMode === 'desk' ? 'true' : 'false');
     deskDeliveryCol.setAttribute('role', 'button');
     deskDeliveryCol.tabIndex = 0;
   }
@@ -243,14 +162,14 @@ function refreshRegionAvailability() {
     regionTrigger.classList.add('disabled');
     if (ui.fRegion) ui.fRegion.value = '';
     regionTriggerText.classList.add('placeholder');
-    regionTriggerText.textContent = deliveryMode === 'desk'
+    regionTriggerText.textContent = state.deliveryMode === 'desk'
       ? 'اختر المنطقة...'
       : 'اختر الولاية أولاً...';
   }
 }
 
 function setDeliveryMode(mode) {
-  deliveryMode = mode === 'home' ? 'home' : 'desk';
+  state.deliveryMode = mode === 'home' ? 'home' : 'desk';
   refreshRegionAvailability();
 }
 
@@ -499,8 +418,6 @@ async function resolveAfterUncertainOutcome(orderId) {
 
 
 /* ── COLOR / SIZE STATE ── */
-let currentSlide = 0;
-let currentSize = 0;
 
 function updateColorState(index) {
   const color = COLORS[index] ?? COLORS[0];
@@ -528,11 +445,11 @@ function wrapToArrayIndex(index, length) {
 function showSlide(index, animate = true) {
   if (!ui.slides || !ui.slides.length) return;
 
-  currentSlide = wrapToArrayIndex(index, ui.slides.length);
+  state.slide = wrapToArrayIndex(index, ui.slides.length);
 
   for (let i = 0; i < ui.slides.length; i++) {
     const slide = ui.slides[i];
-    const active = i === currentSlide;
+    const active = i === state.slide;
 
     slide.style.transition = animate ? 'opacity .45s ease' : 'none';
     slide.style.opacity = active ? '1' : '0';
@@ -541,11 +458,11 @@ function showSlide(index, animate = true) {
 
   if (ui.thumbs && ui.thumbs.length) {
     ui.thumbs.forEach((thumb, i) => {
-      thumb.classList.toggle('active', i === currentSlide);
+      thumb.classList.toggle('active', i === state.slide);
     });
   }
 
-  updateColorState(currentSlide);
+  updateColorState(state.slide);
 }
 
 let lastInkTrigger = 0;
@@ -737,12 +654,12 @@ function slideEnd(x) {
   const dx = slideStartX - x;
   const lastIndex = ui.slides.length - 1;
 
-  if (dx > 40 && currentSlide < lastIndex) {
-    const targetSlide = currentSlide + 1;
+  if (dx > 40 && state.slide < lastIndex) {
+    const targetSlide = state.slide + 1;
     triggerSlideInk(1, targetSlide);
     showSlide(targetSlide, true);
-  } else if (dx < -40 && currentSlide > 0) {
-    const targetSlide = currentSlide - 1;
+  } else if (dx < -40 && state.slide > 0) {
+    const targetSlide = state.slide - 1;
     triggerSlideInk(-1, targetSlide);
     showSlide(targetSlide, true);
   }
@@ -787,7 +704,7 @@ const sizeItems = SIZES.map(s => {
 });
 
 function getRelativeSizeIndex(i) {
-  let rel = wrapToArrayIndex(i - currentSize, sizeItems.length);
+  let rel = wrapToArrayIndex(i - state.size, sizeItems.length);
   if (rel > sizeItems.length / 2) rel -= sizeItems.length;
   return rel;
 }
@@ -815,11 +732,11 @@ function renderSizeCarousel(animate = true) {
     setSizeItemState(el, getRelativeSizeIndex(i), animate);
   });
 
-  updateSizeState(currentSize);
+  updateSizeState(state.size);
 }
 
 function goToSize(index, animate = true) {
-  currentSize = wrapToArrayIndex(index, SIZES.length);
+  state.size = wrapToArrayIndex(index, SIZES.length);
   renderSizeCarousel(animate);
 }
 
@@ -907,9 +824,9 @@ function sizeEnd() {
   const clampedSteps = Math.sign(steps) * Math.min(Math.abs(steps), 1);
 
   if (clampedSteps !== 0) {
-    goToSize(currentSize + clampedSteps, true);
+    goToSize(state.size + clampedSteps, true);
   } else {
-    goToSize(currentSize, true);
+    goToSize(state.size, true);
   }
 
   dragRel = 0;
@@ -1101,8 +1018,8 @@ function buildPicker(qty) {
 
   for (let i = 0; i < extra; i++) {
     const spec = prevSpecs[i] || {
-      color: currentSlide === 0 ? 'white' : 'black',
-      size: SIZES[currentSize],
+      color: state.slide === 0 ? 'white' : 'black',
+      size: SIZES[state.size],
       applyDesign: false
     };
 
@@ -1113,15 +1030,13 @@ function buildPicker(qty) {
   picker.appendChild(fragment);
 }
 /* ── PRICE SYSTEM ── */
-let designSurchargePerUnit = 0;
-let designSurchargeBreakdown = { text: null, image: null };
 
 function updatePriceDisplay(qty) {
   if (!ui.priceAmount) return;
 
   const discount    = getDiscountByQty(qty);
   const unitPrice   = roundPrice(BASE_PRICE * (1 - discount / 100));
-  const surcharge   = designSurchargePerUnit || 0;
+  const surcharge   = state.designSurcharge || 0;
   const unitFinal   = unitPrice + surcharge;
 
   // ✅ السعر القديم ثابت دائمًا — لا يُخصَّم
@@ -1167,13 +1082,13 @@ const dl = document.getElementById('priceDesignLine');
   if (dl) {
     if (surcharge > 0) {
       const parts = [];
-      if (designSurchargeBreakdown.text) {
-        const t = designSurchargeBreakdown.text;
+      if (state.designBreakdown.text) {
+        const t = state.designBreakdown.text;
         const areaTxt = t.areaCm2 ? ` (${t.areaCm2} سم²)` : '';
         parts.push(`نص${areaTxt} +${t.price} دج`);
       }
-      if (designSurchargeBreakdown.image) {
-        const im = designSurchargeBreakdown.image;
+      if (state.designBreakdown.image) {
+        const im = state.designBreakdown.image;
         const areaTxt = im.areaCm2 ? ` (${im.areaCm2} سم²)` : '';
         parts.push(`صورة${areaTxt} +${im.price} دج`);
       }
@@ -1195,8 +1110,8 @@ const dl = document.getElementById('priceDesignLine');
 }
 
 window.setDesignSurcharge = function(amount, breakdown) {
-  designSurchargePerUnit = Math.max(0, Math.round(amount || 0));
-  designSurchargeBreakdown = breakdown || { text: null, image: null };
+  state.designSurcharge = Math.max(0, Math.round(amount || 0));
+  state.designBreakdown = breakdown || { text: null, image: null };
   const qty = parseInt(ui.fQty?.value, 10) || 1;
   updatePriceDisplay(qty);
 };
@@ -1216,7 +1131,7 @@ function getSelectedDeliveryPrice() {
   const wilaya = ui.fWilaya?.value || '';
   const info = DELIVERY_PRICES[wilaya];
   if (!info) return null;
-  if (deliveryMode === 'home') return info.home ?? null;
+  if (state.deliveryMode === 'home') return info.home ?? null;
   return info.desk ?? info.home ?? null;
 }
 
@@ -1722,7 +1637,7 @@ if (!name || !phone) {
       submitLock = false;
       return;
     }
-    if (deliveryMode === 'home' && !region) {
+    if (state.deliveryMode === 'home' && !region) {
       showToast('الرجاء اختيار المنطقة / البلدية للتوصيل إلى المنزل.', 'بيانات الموقع ناقصة', 'error');
       submitLock = false;
       return;
@@ -1734,7 +1649,7 @@ if (!name || !phone) {
       return;
     }
     const textDesignImage = await (window.getTextDesignImage ? window.getTextDesignImage() : Promise.resolve(null));
-    const city    = deliveryMode === 'home' ? `${wilaya} - ${region}` : wilaya;
+    const city    = state.deliveryMode === 'home' ? `${wilaya} - ${region}` : wilaya;
     const orderId = ensureOrderId();
 
     const btn     = ui.submitBtn;
@@ -1771,9 +1686,9 @@ if (!name || !phone) {
   qty,
   city,
   notes,
-  deliveryMode,
+  deliveryMode: state.deliveryMode,
   deliveryPrice,
-  designSurcharge: designSurchargePerUnit,
+  designSurcharge: state.designSurcharge,
   items: itemSpecs.length > 0 ? itemSpecs : null,
   designImage,
   textDesignImage
@@ -1859,8 +1774,8 @@ if (!name || !phone) {
     buildPicker(1);
     updatePriceDisplay(1);
 
-    currentSlide = 0;
-    currentSize  = 0;
+    state.slide = 0;
+    state.size  = 0;
     showSlide(0, false);
     goToSize(0, false);
 

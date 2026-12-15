@@ -22,7 +22,7 @@ module.exports = [
     },
   },
   {
-    files: ['assets/js/modules/**/*.js', 'assets/js/catalog.js'],
+    files: ['assets/js/modules/**/*.js', 'assets/js/catalog.js', 'assets/js/catalog-studio.js'],
     languageOptions: { sourceType: 'module' },
   },
   {
