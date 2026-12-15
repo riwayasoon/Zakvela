@@ -22,8 +22,12 @@ module.exports = [
     },
   },
   {
-    files: ['scripts/**/*.js', 'eslint.config.js'],
-    languageOptions: { ecmaVersion: 2022, sourceType: 'commonjs', globals: { console: 'readonly', process: 'readonly', __dirname: 'readonly', require: 'readonly', module: 'readonly', setTimeout: 'readonly' } },
+    files: ['assets/js/modules/**/*.js', 'assets/js/catalog.js'],
+    languageOptions: { sourceType: 'module' },
+  },
+  {
+    files: ['scripts/**/*.js', 'eslint.config.js', 'playwright.config.js', 'e2e/**/*.js'],
+    languageOptions: { ecmaVersion: 2022, sourceType: 'commonjs', globals: { console: 'readonly', process: 'readonly', __dirname: 'readonly', require: 'readonly', module: 'readonly', setTimeout: 'readonly', document: 'readonly' } },
     rules: { 'no-undef': 'error', 'no-unused-vars': 'error' },
   },
 ];

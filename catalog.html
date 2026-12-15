@@ -359,12 +359,12 @@
           <div class="form-group">
             <label>الكمية</label>
             <div class="qty-selector">
-              <button class="qty-btn" onclick="changeQty(-1)" type="button">−</button>
+              <button class="qty-btn" data-action="qty-down" type="button">−</button>
               <div class="qty-display">
                 <span class="qty-num" id="qtyNum">1</span>
                 <span class="qty-unit">قطعة</span>
               </div>
-              <button class="qty-btn" onclick="changeQty(1)" type="button">+</button>
+              <button class="qty-btn" data-action="qty-up" type="button">+</button>
             </div>
             <input type="hidden" id="fQty" value="1">
           </div>
@@ -461,7 +461,7 @@
             <textarea id="fNotes" placeholder="أي تفاصيل إضافية..."></textarea>
           </div>
         </div>
-        <button class="submit-btn" onclick="submitOrder()">
+        <button class="submit-btn" data-action="submit-order">
   <span class="submit-btn-label">
     <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
     <span>إرسال الطلب</span>
@@ -475,7 +475,7 @@
         <div class="success-icon">✓</div>
         <h3>تم إرسال الطلب!</h3>
         <p>سيفتح Telegram لإتمام الطلب. سنتواصل معك قريباً.</p>
-        <button class="reset-btn" onclick="resetForm()">طلب جديد</button>
+        <button class="reset-btn" data-action="reset-form">طلب جديد</button>
       </div>
     </div>
   </div>
@@ -528,7 +528,7 @@
 
 <!-- EASTER EGG -->
 <div class="egg-overlay" id="eggOverlay">
-  <div class="egg-bg" onclick="closeEgg()"></div>
+  <div class="egg-bg" data-action="close-egg"></div>
   <div class="egg-card">
     <div class="egg-pulse"></div><div class="egg-pulse"></div><div class="egg-pulse"></div>
     <div class="egg-monogram">ZV</div>
@@ -540,7 +540,7 @@
       <div class="egg-detail"><span class="egg-detail-lbl">القماش</span><span class="egg-detail-val">تويل</span></div>
       <div class="egg-detail"><span class="egg-detail-lbl">العلامة</span></span><span class="egg-detail-val">Zakvela</span></div>
     </div>      
-    <button class="egg-close" onclick="closeEgg()">إغلاق</button>
+    <button class="egg-close" data-action="close-egg">إغلاق</button>
   </div>
 </div>
 
@@ -551,7 +551,7 @@
     <div class="toast-ttl" id="toastTtl">تنبيه</div>
     <div class="toast-sub" id="toastSub"></div>
   </div>
-  <div class="toast-x" onclick="hideToast()" aria-label="إغلاق">✕</div>
+  <div class="toast-x" data-action="hide-toast" aria-label="إغلاق">✕</div>
   <div class="toast-bar"></div>
 </div>
 <div class="copy-toast" id="copyToast" role="alert" aria-live="assertive">
@@ -565,8 +565,7 @@
   <div class="copy-toast-bar"></div>
 </div>
 
-<script src="assets/js/catalog-data.js"></script>
-<script src="assets/js/catalog.js"></script>
+<script type="module" src="assets/js/catalog.js"></script>
 <script src="assets/js/catalog-studio.js"></script>
 <script src="assets/js/pull-refresh.js"></script>
 </body>

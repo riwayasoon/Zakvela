@@ -18,14 +18,17 @@ for (const page of ['index.html', 'catalog.html', 'spin.html', 'Terms.html', 'Po
   }
 }
 
-for (const name of fs.readdirSync(path.join(root, 'assets/js'))) {
-  if (!name.endsWith('.js')) continue;
-  try { new vm.Script(fs.readFileSync(path.join(root, 'assets/js', name), 'utf8'), { filename: name }); }
-  catch (err) { fail(`SYNTAX ${name}: ${err.message}`); }
+for (const rel of fs.readdirSync(path.join(root, 'assets/js'), { recursive: true })) {
+  if (!String(rel).endsWith('.js')) continue;
+  const code = fs.readFileSync(path.join(root, 'assets/js', rel), 'utf8')
+    .replace(/^import .*$/gm, '').replace(/export (const|function)/g, '$1');
+  try { new vm.Script(code, { filename: String(rel) }); }
+  catch (err) { fail(`SYNTAX ${rel}: ${err.message}`); }
 }
 
 const dataCtx = {};
-vm.runInNewContext(fs.readFileSync(path.join(root, 'assets/js/catalog-data.js'), 'utf8') +
+vm.runInNewContext(
+  fs.readFileSync(path.join(root, 'assets/js/modules/data.js'), 'utf8').replace(/export const/g, 'const') +
   ';this.DZ_REGIONS = DZ_REGIONS; this.DELIVERY_PRICES = DELIVERY_PRICES;', dataCtx);
 const regionKeys = Object.keys(dataCtx.DZ_REGIONS);
 const priceKeys = Object.keys(dataCtx.DELIVERY_PRICES);
