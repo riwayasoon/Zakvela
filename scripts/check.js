@@ -21,7 +21,7 @@ for (const page of ['index.html', 'catalog.html', 'spin.html', 'Terms.html', 'Po
 for (const rel of fs.readdirSync(path.join(root, 'assets/js'), { recursive: true })) {
   if (!String(rel).endsWith('.js')) continue;
   const code = fs.readFileSync(path.join(root, 'assets/js', rel), 'utf8')
-    .replace(/^import .*$/gm, '').replace(/export (const|function)/g, '$1');
+    .replace(/^import .*$/gm, '').replace(/export (const|async function|function)/g, '$1');
   try { new vm.Script(code, { filename: String(rel) }); }
   catch (err) { fail(`SYNTAX ${rel}: ${err.message}`); }
 }

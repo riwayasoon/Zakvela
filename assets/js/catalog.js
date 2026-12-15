@@ -1,6 +1,8 @@
 import { DZ_REGIONS, DELIVERY_PRICES } from './modules/data.js';
 import { zvSound } from './modules/sound.js';
 import { showToast, hideToast } from './modules/toast.js';
+import { BASE_PRICE, BASE_PRICE_OLD, getDiscountByQty, roundPrice } from './modules/pricing.js';
+import { ORDER_API, SOFT_WAIT_MS, HARD_TIMEOUT_MS, waitForOrderSettlement } from './modules/order-api.js';
 
 window.showToast = showToast;
 window.hideToast = hideToast;
@@ -8,19 +10,11 @@ window.hideToast = hideToast;
 (() => {
 'use strict';
 
-const ORDER_API = "https://botzakvela.onrender.com/order";
-const ORDER_STATUS_API = "https://botzakvela.onrender.com/order/status";
-const SOFT_WAIT_MS = 12000;
-const HARD_TIMEOUT_MS = 25000;
-const STATUS_POLL_INTERVAL_MS = 2000;
-const STATUS_POLL_TRIES = 10;
 const ORDER_ID_KEY = 'zakvela_order_id_v1';
 const COLORS = ['أبيض','أسود'];
 const DOTS   = ['white','black'];
 const SIZES  = ['M','L','XL','XXL'];
 const SIZE_STEP = 150;
-const BASE_PRICE = 2400;  // سعر القطعة الأصلي دج
-const BASE_PRICE_OLD = 3000; // سعر قبل التخفيض
 
 const $ = id => document.getElementById(id);
 const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
@@ -468,38 +462,6 @@ function createFetchTimeout(ms) {
   };
 }
 
-function sleep(ms) {
-  return new Promise(resolve => setTimeout(resolve, ms));
-}
-
-async function fetchOrderStatus(orderId) {
-  const url = `${ORDER_STATUS_API}/${encodeURIComponent(orderId)}`;
-
-  try {
-    const res = await fetch(url, {
-      method: 'GET',
-      cache: 'no-store'
-    });
-
-    if (!res.ok) return null;
-    return await res.json().catch(() => null);
-  } catch {
-    return null;
-  }
-}
-
-async function waitForOrderSettlement(orderId) {
-  for (let i = 0; i < STATUS_POLL_TRIES; i++) {
-    await sleep(STATUS_POLL_INTERVAL_MS);
-    const data = await fetchOrderStatus(orderId);
-    if (!data) continue;
-
-    if (data.status === 'success') return { state: 'success', data };
-    if (data.status === 'failed') return { state: 'failed', data };
-  }
-
-  return { state: 'timeout', data: null };
-}
 
 function showSuccessUI() {
   zvSound.stopWaterLoop();
@@ -1151,31 +1113,8 @@ function buildPicker(qty) {
   picker.appendChild(fragment);
 }
 /* ── PRICE SYSTEM ── */
-const PRICE_STEP = 20;
 let designSurchargePerUnit = 0;
 let designSurchargeBreakdown = { text: null, image: null };
-
-function getDiscountByQty(qty) {
-  // جدول تخفيضات واضح وقابل للتعديل بسهولة
-  const discountTable = {
-    1: 0,
-    2: 5,
-    3: 8,
-    4: 10,
-    5: 12,
-    6: 13,
-    7: 14,
-  };
-
-  // 7 قطع فما فوق → الحد الأقصى 15%
-  if (qty >= 7) return 15;
-
-  return discountTable[qty] ?? 0;
-}
-
-function roundPrice(value) {
-  return Math.round(value / PRICE_STEP) * PRICE_STEP;
-}
 
 function updatePriceDisplay(qty) {
   if (!ui.priceAmount) return;

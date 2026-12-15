@@ -64,73 +64,350 @@ export const DZ_REGIONS = {
 };
 
 export const DELIVERY_PRICES = {
-  // ── العاصمة ──
-  "16 - الجزائر":        { home: 450,  desk: null, tier: 'proche', label: 'العاصمة'      },
-
-  // ── الولايات المجاورة ──
-  "09 - البليدة":        { home: 550,  desk: 380,  tier: 'proche', label: 'مجاور'        },
-  "35 - بومرداس":        { home: 550,  desk: 380,  tier: 'proche', label: 'مجاور'        },
-  "42 - تيبازة":         { home: 550,  desk: 380,  tier: 'proche', label: 'مجاور'        },
-
-  // ── وسط البلاد والمراكز الكبرى ──
-  "31 - وهران":          { home: 700,  desk: 450,  tier: 'moyen',  label: 'وسط كبير'    },
-  "25 - قسنطينة":        { home: 700,  desk: 450,  tier: 'moyen',  label: 'وسط كبير'    },
-  "19 - سطيف":           { home: 700,  desk: 450,  tier: 'moyen',  label: 'وسط كبير'    },
-  "06 - بجاية":          { home: 700,  desk: 450,  tier: 'moyen',  label: 'وسط كبير'    },
-  "15 - تيزي وزو":       { home: 650,  desk: 420,  tier: 'moyen',  label: 'وسط كبير'    },
-  "10 - البويرة":        { home: 650,  desk: 420,  tier: 'moyen',  label: 'وسط كبير'    },
-  "26 - المدية":         { home: 650,  desk: 420,  tier: 'moyen',  label: 'وسط كبير'    },
-  "02 - الشلف":          { home: 700,  desk: 450,  tier: 'moyen',  label: 'وسط كبير'    },
-  "05 - باتنة":          { home: 700,  desk: 450,  tier: 'moyen',  label: 'وسط كبير'    },
-  "14 - تيارت":          { home: 700,  desk: 450,  tier: 'moyen',  label: 'وسط كبير'    },
-  "27 - مستغانم":        { home: 700,  desk: 450,  tier: 'moyen',  label: 'وسط كبير'    },
-  "28 - المسيلة":        { home: 700,  desk: 450,  tier: 'moyen',  label: 'وسط كبير'    },
-  "29 - معسكر":          { home: 700,  desk: 450,  tier: 'moyen',  label: 'وسط كبير'    },
-  "34 - برج بوعريريج":   { home: 700,  desk: 450,  tier: 'moyen',  label: 'وسط كبير'    },
-  "43 - ميلة":           { home: 700,  desk: 450,  tier: 'moyen',  label: 'وسط كبير'    },
-  "44 - عين الدفلى":     { home: 650,  desk: 420,  tier: 'moyen',  label: 'وسط كبير'    },
-  "17 - الجلفة":         { home: 700,  desk: 450,  tier: 'moyen',  label: 'وسط كبير'    },
-
-  // ── شرق وغرب بعيد ──
-  "13 - تلمسان":         { home: 850,  desk: 550,  tier: 'loin',   label: 'بعيد'        },
-  "23 - عنابة":          { home: 850,  desk: 550,  tier: 'loin',   label: 'بعيد'        },
-  "12 - تبسة":           { home: 850,  desk: 550,  tier: 'loin',   label: 'بعيد'        },
-  "40 - خنشلة":          { home: 850,  desk: 550,  tier: 'loin',   label: 'بعيد'        },
-  "21 - سكيكدة":         { home: 850,  desk: 550,  tier: 'loin',   label: 'بعيد'        },
-  "41 - سوق أهراس":      { home: 850,  desk: 550,  tier: 'loin',   label: 'بعيد'        },
-  "45 - النعامة":        { home: 850,  desk: 550,  tier: 'loin',   label: 'بعيد'        },
-  "04 - أم البواقي":     { home: 800,  desk: 500,  tier: 'loin',   label: 'بعيد'        },
-  "18 - جيجل":           { home: 800,  desk: 500,  tier: 'loin',   label: 'بعيد'        },
-  "22 - سيدي بلعباس":    { home: 800,  desk: 500,  tier: 'loin',   label: 'بعيد'        },
-  "24 - قالمة":          { home: 800,  desk: 500,  tier: 'loin',   label: 'بعيد'        },
-  "36 - الطارف":         { home: 850,  desk: 550,  tier: 'loin',   label: 'بعيد'        },
-  "46 - عين تموشنت":     { home: 800,  desk: 500,  tier: 'loin',   label: 'بعيد'        },
-  "38 - تيسمسيلت":       { home: 750,  desk: 500,  tier: 'loin',   label: 'بعيد'        },
-  "20 - سعيدة":          { home: 800,  desk: 500,  tier: 'loin',   label: 'بعيد'        },
-  "08 - بشار":           { home: 850,  desk: 550,  tier: 'loin',   label: 'بعيد'        },
-  "32 - البيض":          { home: 800,  desk: 500,  tier: 'loin',   label: 'بعيد'        },
-
-  // ── جنوب قريب ──
-  "07 - بسكرة":          { home: 900,  desk: 650,  tier: 'loin',   label: 'جنوب قريب'  },
-  "03 - الأغواط":        { home: 900,  desk: 650,  tier: 'loin',   label: 'جنوب قريب'  },
-  "39 - الوادي":         { home: 950,  desk: 650,  tier: 'loin',   label: 'جنوب قريب'  },
-  "30 - ورقلة":          { home: 950,  desk: 650,  tier: 'loin',   label: 'جنوب قريب'  },
-  "47 - غرداية":         { home: 950,  desk: 650,  tier: 'loin',   label: 'جنوب قريب'  },
-  "48 - غليزان":         { home: 750,  desk: 500,  tier: 'moyen',  label: 'وسط'        },
-  "51 - أولاد جلال":     { home: 900,  desk: 650,  tier: 'loin',   label: 'جنوب قريب'  },
-  "55 - تقرت":           { home: 950,  desk: 650,  tier: 'loin',   label: 'جنوب قريب'  },
-  "57 - المغير":         { home: 950,  desk: 680,  tier: 'loin',   label: 'جنوب قريب'  },
-
-  // ── جنوب كبير ──
-  "01 - أدرار":          { home: 1350, desk: 900,  tier: 'sud',    label: 'جنوب كبير'  },
-  "11 - تمنراست":        { home: 1400, desk: 950,  tier: 'sud',    label: 'جنوب كبير'  },
-  "37 - تندوف":          { home: 1300, desk: 900,  tier: 'sud',    label: 'جنوب كبير'  },
-  "33 - إليزي":          { home: 1400, desk: 950,  tier: 'sud',    label: 'جنوب كبير'  },
-  "49 - تيميمون":        { home: 1300, desk: 900,  tier: 'sud',    label: 'جنوب كبير'  },
-  "50 - برج باجي مختار": { home: 1400, desk: 1000, tier: 'sud',    label: 'جنوب كبير'  },
-  "52 - بني عباس":       { home: 1300, desk: 900,  tier: 'sud',    label: 'جنوب كبير'  },
-  "53 - عين صالح":       { home: 1350, desk: 950,  tier: 'sud',    label: 'جنوب كبير'  },
-  "54 - عين قزام":       { home: 1400, desk: 1000, tier: 'sud',    label: 'جنوب كبير'  },
-  "56 - جانت":           { home: 1400, desk: 950,  tier: 'sud',    label: 'جنوب كبير'  },
-  "58 - المنيعة":        { home: 1300, desk: 900,  tier: 'sud',    label: 'جنوب كبير'  },
+ "16 - الجزائر": {
+  "home": 450,
+  "desk": null
+ },
+ "09 - البليدة": {
+  "home": 550,
+  "desk": 380,
+  "tier": "proche",
+  "label": "مجاور"
+ },
+ "35 - بومرداس": {
+  "home": 550,
+  "desk": 380,
+  "tier": "proche",
+  "label": "مجاور"
+ },
+ "42 - تيبازة": {
+  "home": 550,
+  "desk": 380,
+  "tier": "proche",
+  "label": "مجاور"
+ },
+ "31 - وهران": {
+  "home": 700,
+  "desk": 450,
+  "tier": "moyen",
+  "label": "وسط كبير"
+ },
+ "25 - قسنطينة": {
+  "home": 700,
+  "desk": 450,
+  "tier": "moyen",
+  "label": "وسط كبير"
+ },
+ "19 - سطيف": {
+  "home": 700,
+  "desk": 450,
+  "tier": "moyen",
+  "label": "وسط كبير"
+ },
+ "06 - بجاية": {
+  "home": 700,
+  "desk": 450,
+  "tier": "moyen",
+  "label": "وسط كبير"
+ },
+ "15 - تيزي وزو": {
+  "home": 650,
+  "desk": 420,
+  "tier": "moyen",
+  "label": "وسط كبير"
+ },
+ "10 - البويرة": {
+  "home": 650,
+  "desk": 420,
+  "tier": "moyen",
+  "label": "وسط كبير"
+ },
+ "26 - المدية": {
+  "home": 650,
+  "desk": 420,
+  "tier": "moyen",
+  "label": "وسط كبير"
+ },
+ "02 - الشلف": {
+  "home": 700,
+  "desk": 450,
+  "tier": "moyen",
+  "label": "وسط كبير"
+ },
+ "05 - باتنة": {
+  "home": 700,
+  "desk": 450,
+  "tier": "moyen",
+  "label": "وسط كبير"
+ },
+ "14 - تيارت": {
+  "home": 700,
+  "desk": 450,
+  "tier": "moyen",
+  "label": "وسط كبير"
+ },
+ "27 - مستغانم": {
+  "home": 700,
+  "desk": 450,
+  "tier": "moyen",
+  "label": "وسط كبير"
+ },
+ "28 - المسيلة": {
+  "home": 700,
+  "desk": 450,
+  "tier": "moyen",
+  "label": "وسط كبير"
+ },
+ "29 - معسكر": {
+  "home": 700,
+  "desk": 450,
+  "tier": "moyen",
+  "label": "وسط كبير"
+ },
+ "34 - برج بوعريريج": {
+  "home": 700,
+  "desk": 450,
+  "tier": "moyen",
+  "label": "وسط كبير"
+ },
+ "43 - ميلة": {
+  "home": 700,
+  "desk": 450,
+  "tier": "moyen",
+  "label": "وسط كبير"
+ },
+ "44 - عين الدفلى": {
+  "home": 650,
+  "desk": 420,
+  "tier": "moyen",
+  "label": "وسط كبير"
+ },
+ "17 - الجلفة": {
+  "home": 700,
+  "desk": 450,
+  "tier": "moyen",
+  "label": "وسط كبير"
+ },
+ "13 - تلمسان": {
+  "home": 850,
+  "desk": 550,
+  "tier": "loin",
+  "label": "بعيد"
+ },
+ "23 - عنابة": {
+  "home": 850,
+  "desk": 550,
+  "tier": "loin",
+  "label": "بعيد"
+ },
+ "12 - تبسة": {
+  "home": 850,
+  "desk": 550,
+  "tier": "loin",
+  "label": "بعيد"
+ },
+ "40 - خنشلة": {
+  "home": 850,
+  "desk": 550,
+  "tier": "loin",
+  "label": "بعيد"
+ },
+ "21 - سكيكدة": {
+  "home": 850,
+  "desk": 550,
+  "tier": "loin",
+  "label": "بعيد"
+ },
+ "41 - سوق أهراس": {
+  "home": 850,
+  "desk": 550,
+  "tier": "loin",
+  "label": "بعيد"
+ },
+ "45 - النعامة": {
+  "home": 850,
+  "desk": 550,
+  "tier": "loin",
+  "label": "بعيد"
+ },
+ "04 - أم البواقي": {
+  "home": 800,
+  "desk": 500,
+  "tier": "loin",
+  "label": "بعيد"
+ },
+ "18 - جيجل": {
+  "home": 800,
+  "desk": 500,
+  "tier": "loin",
+  "label": "بعيد"
+ },
+ "22 - سيدي بلعباس": {
+  "home": 800,
+  "desk": 500,
+  "tier": "loin",
+  "label": "بعيد"
+ },
+ "24 - قالمة": {
+  "home": 800,
+  "desk": 500,
+  "tier": "loin",
+  "label": "بعيد"
+ },
+ "36 - الطارف": {
+  "home": 850,
+  "desk": 550,
+  "tier": "loin",
+  "label": "بعيد"
+ },
+ "46 - عين تموشنت": {
+  "home": 800,
+  "desk": 500,
+  "tier": "loin",
+  "label": "بعيد"
+ },
+ "38 - تيسمسيلت": {
+  "home": 750,
+  "desk": 500,
+  "tier": "loin",
+  "label": "بعيد"
+ },
+ "20 - سعيدة": {
+  "home": 800,
+  "desk": 500,
+  "tier": "loin",
+  "label": "بعيد"
+ },
+ "08 - بشار": {
+  "home": 850,
+  "desk": 550,
+  "tier": "loin",
+  "label": "بعيد"
+ },
+ "32 - البيض": {
+  "home": 800,
+  "desk": 500,
+  "tier": "loin",
+  "label": "بعيد"
+ },
+ "07 - بسكرة": {
+  "home": 900,
+  "desk": 650,
+  "tier": "loin",
+  "label": "جنوب قريب"
+ },
+ "03 - الأغواط": {
+  "home": 900,
+  "desk": 650,
+  "tier": "loin",
+  "label": "جنوب قريب"
+ },
+ "39 - الوادي": {
+  "home": 950,
+  "desk": 650,
+  "tier": "loin",
+  "label": "جنوب قريب"
+ },
+ "30 - ورقلة": {
+  "home": 950,
+  "desk": 650,
+  "tier": "loin",
+  "label": "جنوب قريب"
+ },
+ "47 - غرداية": {
+  "home": 950,
+  "desk": 650,
+  "tier": "loin",
+  "label": "جنوب قريب"
+ },
+ "48 - غليزان": {
+  "home": 750,
+  "desk": 500,
+  "tier": "moyen",
+  "label": "وسط"
+ },
+ "51 - أولاد جلال": {
+  "home": 900,
+  "desk": 650,
+  "tier": "loin",
+  "label": "جنوب قريب"
+ },
+ "55 - تقرت": {
+  "home": 950,
+  "desk": 650,
+  "tier": "loin",
+  "label": "جنوب قريب"
+ },
+ "57 - المغير": {
+  "home": 950,
+  "desk": 680,
+  "tier": "loin",
+  "label": "جنوب قريب"
+ },
+ "01 - أدرار": {
+  "home": 1350,
+  "desk": 900,
+  "tier": "sud",
+  "label": "جنوب كبير"
+ },
+ "11 - تمنراست": {
+  "home": 1400,
+  "desk": 950,
+  "tier": "sud",
+  "label": "جنوب كبير"
+ },
+ "37 - تندوف": {
+  "home": 1300,
+  "desk": 900,
+  "tier": "sud",
+  "label": "جنوب كبير"
+ },
+ "33 - إليزي": {
+  "home": 1400,
+  "desk": 950,
+  "tier": "sud",
+  "label": "جنوب كبير"
+ },
+ "49 - تيميمون": {
+  "home": 1300,
+  "desk": 900,
+  "tier": "sud",
+  "label": "جنوب كبير"
+ },
+ "50 - برج باجي مختار": {
+  "home": 1400,
+  "desk": 1000,
+  "tier": "sud",
+  "label": "جنوب كبير"
+ },
+ "52 - بني عباس": {
+  "home": 1300,
+  "desk": 900,
+  "tier": "sud",
+  "label": "جنوب كبير"
+ },
+ "53 - عين صالح": {
+  "home": 1350,
+  "desk": 950,
+  "tier": "sud",
+  "label": "جنوب كبير"
+ },
+ "54 - عين قزام": {
+  "home": 1400,
+  "desk": 1000,
+  "tier": "sud",
+  "label": "جنوب كبير"
+ },
+ "56 - جانت": {
+  "home": 1400,
+  "desk": 950,
+  "tier": "sud",
+  "label": "جنوب كبير"
+ },
+ "58 - المنيعة": {
+  "home": 1300,
+  "desk": 900,
+  "tier": "sud",
+  "label": "جنوب كبير"
+ }
 };
