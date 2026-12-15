@@ -1,14 +1,16 @@
 {
   "name": "zakvela-site",
   "private": true,
-  "description": "ZAKVELA static site — dev tooling only (lint, integrity check, smoke test)",
+  "description": "ZAKVELA static site \u2014 dev tooling only (lint, integrity check, smoke test)",
   "scripts": {
     "check": "node scripts/check.js",
     "lint": "eslint assets/js scripts",
     "smoke": "node scripts/smoke.js",
-    "test": "npm run check && npm run lint && npm run smoke"
+    "test": "npm run check && npm run lint && npm run smoke",
+    "e2e": "playwright test"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "eslint": "^9.39.1",
     "jsdom": "^27.0.0"
   }

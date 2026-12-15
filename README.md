@@ -16,5 +16,8 @@ Static site (GitHub Pages). Orders go to the Botzakvela backend on Render.
 - `scripts/check.js` — referenced files exist, JS parses, wilaya/pricing tables consistent (58 wilayas)
 - `scripts/smoke.js` — loads every page in jsdom and fails on JS errors
 - `npm test` — check + ESLint + smoke (dev tooling only; site stays static)
+- `e2e/` — Playwright characterization tests with mocked order network (`npm run e2e`;
+  first run: `npx playwright install chromium`)
+- `docs/behavior-contracts.md`, `docs/module-map.md` — frozen behavior + module split plan
 
 Known gap: `spin.html` expects 360° frames under `images/360/` that are not in the repo.

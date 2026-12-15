@@ -1,0 +1,97 @@
+'use strict';
+// اختبارات توصيف: تثبّت سلوك الكتالوج الحالي قبل تفكيك الوحدات.
+// شبكة الطلبات محاكاة بالكامل — لا يصل أي طلب إلى الخادم الحقيقي.
+const { test, expect } = require('@playwright/test');
+
+async function mockOrderApi(page, { orderStatus = 202, statusBody = { success: true, status: 'success' } } = {}) {
+  const payloads = [];
+  await page.route('https://botzakvela.onrender.com/**', async route => {
+    const url = route.request().url();
+    if (url.includes('/order/status/')) {
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(statusBody) });
+    }
+    payloads.push(JSON.parse(route.request().postData() || '{}'));
+    return route.fulfill({
+      status: orderStatus, contentType: 'application/json',
+      body: JSON.stringify(orderStatus < 300
+        ? { success: false, status: 'processing', error: 'ORDER_PROCESSING' }
+        : { success: false, status: 'failed', error: 'SERVER_ERROR' }),
+    });
+  });
+  return payloads;
+}
+
+async function selectWilayaAndRegion(page) {
+  await page.click('#wilayaTrigger');
+  await expect(page.locator('.lux-sheet-item')).toHaveCount(58);
+  await page.locator('.lux-sheet-item', { hasText: '16 - الجزائر' }).first().click();
+  await expect(page.locator('#wilayaTriggerText')).toHaveText('16 - الجزائر');
+  await page.locator('.home-col').click(); // المنطقة متاحة في وضع التوصيل للمنزل
+  await page.evaluate(() => document.getElementById('regionTrigger').click());
+  await page.locator('.lux-sheet-item').first().click();
+}
+
+test.beforeEach(async ({ page }) => {
+  page.on('pageerror', err => { throw err; });
+});
+
+test('catalog loads with base price and defaults', async ({ page }) => {
+  await page.goto('/catalog.html');
+  await expect(page.locator('#priceAmount')).toHaveText('2.400');
+  await expect(page.locator('#sumColor')).toHaveText('أبيض');
+  await expect(page.locator('#sumSize')).toHaveText('M');
+  await expect(page.locator('#qtyNum')).toHaveText('1');
+});
+
+test('wilaya selection shows delivery prices', async ({ page }) => {
+  await page.goto('/catalog.html');
+  await selectWilayaAndRegion(page);
+  await expect(page.locator('#deliveryAmountHome')).toHaveText('450');
+  await expect(page.locator('#deliveryAmountDesk')).toHaveText('—');
+});
+
+test('quantity change updates quantity display', async ({ page }) => {
+  await page.goto('/catalog.html');
+  await page.locator('.qty-btn', { hasText: '+' }).click();
+  await expect(page.locator('#qtyNum')).toHaveText('2');
+});
+
+test('successful order submits expected payload and shows success', async ({ page }) => {
+  const payloads = await mockOrderApi(page);
+  await page.goto('/catalog.html');
+  await page.fill('#fName', 'Test User');
+  await page.fill('#fPhone', '0550123456');
+  await selectWilayaAndRegion(page);
+  await page.click('.submit-btn');
+  await expect(page.locator('#successMsg')).toHaveClass(/show/, { timeout: 15_000 });
+  expect(payloads).toHaveLength(1);
+  expect(payloads[0].name).toBe('Test User');
+  expect(payloads[0].phone).toBe('0550123456');
+  expect(payloads[0].city).toContain('16 - الجزائر');
+  expect(payloads[0].orderId).toBeTruthy();
+});
+
+test('failed order shows failure toast and keeps form', async ({ page }) => {
+  await mockOrderApi(page, { orderStatus: 500, statusBody: { success: false, status: 'failed', error: 'SERVER_ERROR' } });
+  await page.goto('/catalog.html');
+  await page.fill('#fName', 'Test User');
+  await page.fill('#fPhone', '0550123456');
+  await selectWilayaAndRegion(page);
+  await page.click('.submit-btn');
+  await expect(page.locator('#luxToast')).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('#successMsg')).not.toHaveClass(/show/);
+});
+
+test('studio text save produces design image', async ({ page }) => {
+  await page.goto('/catalog.html');
+  await page.fill('#tdzTextInput', 'ZAKVELA');
+  await page.waitForTimeout(800);
+  await page.evaluate(() => document.getElementById('tdzSaveBtn').click());
+  await page.waitForFunction(() => document.getElementById('fTextDesignImage').value.startsWith('data:image/'), null, { timeout: 10_000 });
+});
+
+test('visual baseline: catalog top', async ({ page }) => {
+  await page.goto('/catalog.html');
+  await page.waitForTimeout(1200);
+  await expect(page).toHaveScreenshot('catalog-top.png', { maxDiffPixelRatio: 0.02, animations: 'disabled' });
+});
