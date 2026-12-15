@@ -4,7 +4,6 @@ import { showToast, hideToast } from './modules/toast.js';
 import { BASE_PRICE, BASE_PRICE_OLD, getDiscountByQty, roundPrice } from './modules/pricing.js';
 import { state } from './modules/state.js';
 import { createSheet } from './modules/sheet.js';
-import './modules/copy-guard.js';
 import './modules/price-longpress.js';
 import './modules/design-upload.js';
 import { createSlider, SIZES } from './modules/slider.js';
