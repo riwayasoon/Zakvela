@@ -31,7 +31,7 @@
   var K = 210;
   var C = 2 * Math.sqrt(K) * 0.92;
 
-  var sy = 0, raw = 0;
+  var sy = 0, raw = 0, touchId = null;
   var fingerV = 0, lastY = 0, lastMoveT = 0;
   var textState = '';
 
@@ -103,6 +103,7 @@
 
   function doRefresh() {
     busy = true;
+    if (raf) { cancelAnimationFrame(raf); raf = null; }
     el.classList.add('ptr-active');
     tx.textContent = 'Refreshing...';
     tx.style.opacity = '1';
@@ -126,8 +127,9 @@
   }
 
   document.addEventListener('touchstart', function (e) {
-    if (busy || window.scrollY > 0) return;
-    sy = lastY = e.touches[0].clientY;
+    if (busy || dragging || window.scrollY > 0) return;
+    touchId = e.changedTouches[0].identifier;
+    sy = lastY = e.changedTouches[0].clientY;
     lastMoveT = performance.now();
     fingerV = 0;
     raw = 0;
@@ -136,7 +138,14 @@
 
   document.addEventListener('touchmove', function (e) {
     if (!dragging || busy) return;
-    var y = e.touches[0].clientY;
+    var t = null;
+    for (var i = 0; i < e.changedTouches.length; i++)
+      if (e.changedTouches[i].identifier === touchId) t = e.changedTouches[i];
+    if (!t) return;
+    /* إن تمرّرت الصفحة بعيداً عن الأعلى أثناء اللمسة نفسها، ألغِ السحب
+       حتى لا يقفز الشكل أو يحبس التمرير عند العودة */
+    if (window.scrollY > 0) { end(true); return; }
+    var y = t.clientY;
     var now = performance.now();
     var dt = (now - lastMoveT) / 1000;
     if (dt > 0) {
@@ -154,6 +163,9 @@
   function end(cancelled) {
     if (!dragging || busy) return;
     dragging = false;
+    touchId = null;
+    /* سرعة قديمة بعد تثبيت الإصبع لا تُحسب زخماً ولا خاطفة */
+    if (performance.now() - lastMoveT > 80) fingerV = 0;
     var flick = fingerV > 900 && x > THRESH * 0.7;
     if (!cancelled && (x >= THRESH || flick)) { doRefresh(); return; }
     target = 0;
@@ -162,6 +174,12 @@
     if (reduced) { x = 0; render(); return; }
     kick();
   }
-  document.addEventListener('touchend', function () { end(false); }, { passive: true });
-  document.addEventListener('touchcancel', function () { end(true); }, { passive: true });
+  function endEvent(cancelled) {
+    return function (e) {
+      for (var i = 0; i < e.changedTouches.length; i++)
+        if (e.changedTouches[i].identifier === touchId) { end(cancelled); return; }
+    };
+  }
+  document.addEventListener('touchend', endEvent(false), { passive: true });
+  document.addEventListener('touchcancel', endEvent(true), { passive: true });
 })();

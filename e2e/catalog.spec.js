@@ -132,7 +132,7 @@ test('pull-to-refresh spring follows and settles back', async ({ page }) => {
   const mid = await page.evaluate(async () => {
     const touch = y => new Touch({ identifier: 1, target: document.body, clientY: y });
     const fire = (type, y) => document.dispatchEvent(new TouchEvent(type, {
-      touches: type === 'touchend' ? [] : [touch(y)], bubbles: true, cancelable: true,
+      touches: type === 'touchend' ? [] : [touch(y)], changedTouches: [touch(y)], bubbles: true, cancelable: true,
     }));
     fire('touchstart', 100);
     for (let y = 110; y <= 220; y += 10) {
@@ -152,4 +152,25 @@ test('pull-to-refresh spring follows and settles back', async ({ page }) => {
   }));
   expect(settled.h).toBeLessThan(20);
   expect(settled.o).toBe('0');
+});
+
+test('held pull does not flick-refresh on release', async ({ page }) => {
+  await page.goto('/catalog.html');
+  await page.evaluate(() => { window.__ptrMarker = 1; });
+  await page.evaluate(async () => {
+    const touch = y => new Touch({ identifier: 7, target: document.body, clientY: y });
+    const fire = (type, y) => document.dispatchEvent(new TouchEvent(type, {
+      touches: type === 'touchend' ? [] : [touch(y)],
+      changedTouches: [touch(y)], bubbles: true, cancelable: true,
+    }));
+    fire('touchstart', 100);
+    for (let y = 130; y <= 250; y += 30) {           // سحب سريع فوق 70% من العتبة
+      fire('touchmove', y);
+      await new Promise(r => setTimeout(r, 8));
+    }
+    await new Promise(r => setTimeout(r, 500));       // تثبيت: السرعة تصبح قديمة
+    fire('touchend', 250);
+  });
+  await page.waitForTimeout(1200);
+  expect(await page.evaluate(() => window.__ptrMarker)).toBe(1); // لا إعادة تحميل
 });
