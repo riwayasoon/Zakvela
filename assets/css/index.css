@@ -991,7 +991,7 @@ html,body{overscroll-behavior-y:none}
   width:16px;height:16px;
   border:1.5px solid rgba(255,255,255,.6);
   border-radius:50%;position:relative;
-  will-change:width,height;
+  will-change:transform,opacity;transform:translateZ(0);
   opacity:0;
 }
 .ptr-dot{
@@ -1019,3 +1019,10 @@ html,body{overscroll-behavior-y:none}
       *,*::before,*::after{animation:none !important;transition:none !important}
       .reveal{opacity:1;transform:none}
     }
+
+.ptr-svg{display:block;overflow:visible}
+.ptr-shape{width:20px;border:none}
+
+.ptr-shape{height:0}
+.ptr-dot{top:12px}
+.ptr-text{position:absolute;top:14px;left:50%;transform:translate(-50%,26px);will-change:transform,opacity}

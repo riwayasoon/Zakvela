@@ -126,3 +126,30 @@ test('empty submit shows validation and sends nothing', async ({ page }) => {
   await expect(page.locator('#luxToast')).toBeVisible();
   expect(payloads).toHaveLength(0);
 });
+
+test('pull-to-refresh spring follows and settles back', async ({ page }) => {
+  await page.goto('/catalog.html');
+  const mid = await page.evaluate(async () => {
+    const touch = y => new Touch({ identifier: 1, target: document.body, clientY: y });
+    const fire = (type, y) => document.dispatchEvent(new TouchEvent(type, {
+      touches: type === 'touchend' ? [] : [touch(y)], bubbles: true, cancelable: true,
+    }));
+    fire('touchstart', 100);
+    for (let y = 110; y <= 220; y += 10) {
+      fire('touchmove', y);
+      await new Promise(r => setTimeout(r, 16));
+    }
+    await new Promise(r => setTimeout(r, 250));
+    const h = parseFloat(document.querySelector('.ptr-rect').getAttribute('height'));
+    fire('touchend', 220);
+    return h;
+  });
+  expect(mid).toBeGreaterThan(40);
+  await page.waitForTimeout(900);
+  const settled = await page.evaluate(() => ({
+    h: parseFloat(document.querySelector('.ptr-rect').getAttribute('height')),
+    o: document.querySelector('.ptr-shape').style.opacity,
+  }));
+  expect(settled.h).toBeLessThan(20);
+  expect(settled.o).toBe('0');
+});
