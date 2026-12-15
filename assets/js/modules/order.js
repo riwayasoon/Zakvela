@@ -128,6 +128,11 @@ export function createOrder(deps) {
       submitLock = false;
       return;
     }
+    if (!/^(\+213|0)(5|6|7)\d{8}$/.test(phone.replace(/[\s-]/g, ''))) {
+      showToast('رقم الهاتف غير صحيح، اكتبه بصيغة 05xxxxxxxx.', 'رقم غير صحيح', 'error');
+      submitLock = false;
+      return;
+    }
     if (!wilaya) {
       showToast('الرجاء اختيار الولاية.', 'بيانات الموقع ناقصة', 'error');
       submitLock = false;
@@ -218,6 +223,12 @@ export function createOrder(deps) {
         return;
       }
 
+      if (res.status === 400) {
+        const fieldNames = { phone: 'رقم الهاتف', name: 'الاسم', city: 'الولاية', notes: 'الملاحظات', qty: 'الكمية' };
+        const bad = (data?.fields || []).map(f => fieldNames[f] || f).join('، ');
+        showToast(bad ? `تحقق من: ${bad}.` : 'بيانات الطلب غير صحيحة، راجعها وحاول مجدداً.', 'بيانات غير صحيحة', 'error');
+        return;
+      }
       await resolveAfterUncertainOutcome(orderId);
     } catch {
       await resolveAfterUncertainOutcome(orderId);
