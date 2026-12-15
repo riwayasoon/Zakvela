@@ -5,15 +5,16 @@ Static site (GitHub Pages). Orders go to the Botzakvela backend on Render.
 ## Structure
 
 - `index.html` / `catalog.html` / `spin.html` — pages (markup only)
-- `assets/css/` — one stylesheet per page
+- `assets/css/` — stylesheets per page; catalog CSS split into base/form/price/studio (cascade order matters)
+- `Terms.html` / `Policy.html` — legal pages linked from footers
 - `assets/js/catalog-data.js` — wilaya regions + delivery price table
   (display copy; the backend copy in Botzakvela `src/pricing.js` is
   authoritative — update both together)
 - `assets/js/catalog.js` — catalog, pricing display, order submission
 - `assets/js/catalog-studio.js` — text/image design studio
 - `assets/js/index.js`, `assets/js/spin.js` — page scripts
-- `scripts/check.js` — verifies referenced local files exist and JS parses
-  (`node scripts/check.js`, also run in CI)
+- `scripts/check.js` — referenced files exist, JS parses, wilaya/pricing tables consistent (58 wilayas)
+- `scripts/smoke.js` — loads every page in jsdom and fails on JS errors
+- `npm test` — check + ESLint + smoke (dev tooling only; site stays static)
 
-Known gaps: `Terms.html` / `Policy.html` are linked but do not exist yet;
-`spin.html` expects 360° frames under `images/360/` that are not in the repo.
+Known gap: `spin.html` expects 360° frames under `images/360/` that are not in the repo.

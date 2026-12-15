@@ -79,7 +79,6 @@ const zoomPct     = document.getElementById('zoomPct');
 const ambTop      = document.getElementById('ambTop');
 const autoBtn     = document.getElementById('autoBtn');
 const autoTxt     = document.getElementById('autoTxt');
-const spinIco     = document.getElementById('spinIco');
 
 /* ══════════════════════════════════════════════
    HELPERS

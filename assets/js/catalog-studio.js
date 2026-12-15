@@ -31,7 +31,6 @@ const designToggleWrap   = document.getElementById('tdzDesignToggleWrap');
   const imgSizeNum         = document.getElementById('tdzImgSizeNum');
   const imgSizeUp          = document.getElementById('tdzImgSizeUp');
   const imgSizeDown        = document.getElementById('tdzImgSizeDown');
-  const fUploadedOnShirt   = document.getElementById('fUploadedDesignOnShirt');
   if (!stage || !textLayer) return; // القسم غير موجود في الصفحة
   const SHIRT_IMAGES = { white: 'imag/white1.png', black: 'imag/black1.png' };
   Object.values(SHIRT_IMAGES).forEach(src => { new Image().src = src; });
@@ -60,82 +59,22 @@ const designToggleWrap   = document.getElementById('tdzDesignToggleWrap');
   ══════════════════════════════════════ */
   // المساحة الحقيقية (بالسنتيمتر) التي تمثلها منطقة الطباعة tdzPrintArea
   // ⚠️ عدّل هاتين القيمتين حسب القياس الفعلي على التيشرت الحقيقي (نفس منطق معايرة المنطقة التي قمت بها سابقاً)
-  const PRINT_AREA_REAL_WIDTH_CM  = 30;
-  const PRINT_AREA_REAL_HEIGHT_CM = 40;
 
   // نظام تسعير احتياطي (يُستخدم فقط إن تعذّر قياس المساحة الحقيقية)
   const FONT_SIZE_PRICE_TIERS = [
     { minPx: 10, maxPx: 18, price: 1800, label: 'نص صغير' },
     { minPx: 20, maxPx: 40, price: 2000, label: 'نص كبير' },
   ];
-  const THIN_CHARS = new Set('اأإآىوردذزهة ');
   let fontWidthMultiplier = 1.0;
 
- // التسعير الدقيق: يُحسب من المساحة الحقيقية (سم²) للنص فعلياً — معايرة وفق سوق طباعة DTF بالجزائر
-  const TEXT_MIN_PRICE     = 150;
-  const TEXT_FREE_AREA_CM2 = 8;
-  const TEXT_PRICE_PER_CM2 = 10;
-  const TEXT_MAX_PRICE     = 2500;
-  function getTextPriceByArea(widthCm, heightCm) {
-    const areaCm2 = Math.max(0, widthCm * heightCm);
-    const extra   = Math.max(0, areaCm2 - TEXT_FREE_AREA_CM2);
-    let price = TEXT_MIN_PRICE + extra * TEXT_PRICE_PER_CM2;
-    price = Math.min(TEXT_MAX_PRICE, Math.round(price / 50) * 50);
-    let label = 'نص صغير';
-    if (areaCm2 > 60) label = 'نص ضخم';
-    else if (areaCm2 > 30) label = 'نص كبير';
-    else if (areaCm2 > 12) label = 'نص متوسط';
-    return { price, label, areaCm2: Math.round(areaCm2 * 10) / 10 };
-  }
+  
 
-  function getCmScale() {
-    const printArea = document.getElementById('tdzPrintArea');
-    if (!printArea) return null;
-    const rect = printArea.getBoundingClientRect();
-    if (!rect.width || !rect.height) return null;
-    return {
-      pxPerCmX: rect.width  / PRINT_AREA_REAL_WIDTH_CM,
-      pxPerCmY: rect.height / PRINT_AREA_REAL_HEIGHT_CM,
-    };
-  }
 
-  function getTextSizeCm() {
-    const scale = getCmScale();
-    if (!scale || !textEl) return null;
-    const rect = textEl.getBoundingClientRect();
-    if (!rect.width || !rect.height) return null;
-    return {
-      widthCm:  rect.width  / scale.pxPerCmX,
-      heightCm: rect.height / scale.pxPerCmY,
-    };
-  }
+  
 
-  function getImageSizeCm() {
-    const scale = getCmScale();
-    if (!scale || !imageLayerImg || !imageLayerImg.naturalWidth || !imageLayer) return null;
-    const boxRect = imageLayer.getBoundingClientRect();
-    if (!boxRect.width || !boxRect.height) return null;
+  
 
-    // الصورة تُعرض بـ object-fit:contain داخل الصندوق، فنحسب الحجم المعروض فعلياً لا حجم الصندوق
-    const imgRatio = imageLayerImg.naturalWidth / imageLayerImg.naturalHeight;
-    const boxRatio = boxRect.width / boxRect.height;
-    let renderW, renderH;
-    if (boxRatio > imgRatio) {
-      renderH = boxRect.height;
-      renderW = renderH * imgRatio;
-    } else {
-      renderW = boxRect.width;
-      renderH = renderW / imgRatio;
-    }
-    return {
-      widthCm:  renderW / scale.pxPerCmX,
-      heightCm: renderH / scale.pxPerCmY,
-    };
-  }
-
-  function countSignificantChars(text) {
-    return [...(text || '')].filter(ch => !THIN_CHARS.has(ch)).length;
-  }
+  
 
   function getTextPriceInfo(px) {
     const eff = Math.round(px * fontWidthMultiplier);
@@ -423,7 +362,6 @@ imageLayer.style.height = (imgScalePct * 0.32) + '%';
   function onPointerDown(e) {
     dragging = true;
     textLayer.classList.add('dragging');
-    const rect = getStageRect();
     dragStartX = e.clientX;
     dragStartY = e.clientY;
     startPosX = posXPct;
@@ -495,7 +433,7 @@ imageLayer.style.height = (imgScalePct * 0.32) + '%';
     if (!imgDragging) return;
     imgDragging = false;
     imageLayer.classList.remove('dragging');
-    دimageLayer.releasePointerCapture?.(e.pointerId);
+    imageLayer.releasePointerCapture?.(e.pointerId);
     checkDesignBoundary();
     renderZoomLens();
   }
@@ -526,7 +464,6 @@ imageLayer.style.height = (imgScalePct * 0.32) + '%';
   /* ── EXPORT / SAVE STATE ── */
 const EXPORT_SIZE = 1600;
 let exportLock = false;
-let lastExportKey = '';
 
 function tdzLoadImage(src) {
   return new Promise((resolve, reject) => {
@@ -621,7 +558,7 @@ async function exportDesignPNG() {
   if (!text && !hasImage) throw new Error('NO_EXPORT_CONTENT');
 
   if (document.fonts?.ready) {
-    try { await document.fonts.ready; } catch (_) {}
+    try { await document.fonts.ready; } catch {}
   }
 const exportFamily = customFontFamily || activeFontFamily || 'Tajawal';
 await document.fonts.load(`700 ${Math.max(8, Math.round(fontSize))}px "${exportFamily}"`).catch(() => {});
@@ -658,7 +595,7 @@ await document.fonts.load(`700 ${Math.max(8, Math.round(fontSize))}px "${exportF
       const layerBoxW = (layerRect.width / stageRect.width) * EXPORT_SIZE;
       const layerBoxH = (layerRect.height / stageRect.height) * EXPORT_SIZE;
       tdzDrawContain(ctx, overlay, layerBoxX, layerBoxY, layerBoxW, layerBoxH);
-    } catch (_) {}
+    } catch {}
   }
 
   // النص كما يظهر للمستخدم الآن
@@ -721,7 +658,7 @@ async function getFinalTextDesignImage(force = false) {
       hiddenOut.dataset.exportKey = key;
     }
     return dataUrl;
-  } catch (err) {
+  } catch {
     return null;
   } finally {
     exportLock = false;
@@ -837,7 +774,7 @@ async function applyCustomFont(file) {
       _tx.font = `700 42px "${familyName}"`;
       const _cw = _tx.measureText(_ts).width;
       fontWidthMultiplier = (_bw > 0) ? Math.max(1.0, _cw / _bw) : 1.0;
-    } catch (_) { fontWidthMultiplier = 1.0; }
+    } catch { fontWidthMultiplier = 1.0; }
 
     // تحديث واجهة الدروب زون
     if (fontNameEl) fontNameEl.textContent = prettyFontName(file.name);
@@ -849,7 +786,7 @@ async function applyCustomFont(file) {
 
     applyFontToStage(familyName);
     window.showToast?.('تم تحميل الخط بنجاح.', 'خط مخصص', 'ok');
-  } catch (err) {
+  } catch {
     fontDropzone.classList.add('shake');
     setTimeout(() => fontDropzone.classList.remove('shake'), 460);
     window.showToast?.('تعذّر قراءة ملف الخط. جرّب ملفاً آخر.', 'خطأ', 'error');

@@ -17,7 +17,6 @@ const BASE_PRICE_OLD = 3000; // سعر قبل التخفيض
 
 const $ = id => document.getElementById(id);
 const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
-const wrapIndex = (i, l) => ((i % l) + l) % l;
 
 const ui = {
   slides: Array.from(document.querySelectorAll('.slide')),
@@ -53,17 +52,14 @@ const ui = {
    LUXURY BOTTOM-SHEET SELECT SYSTEM
 ══════════════════════════════════════ */
 let sheetOpen = false;
-let sheetMode = null; // 'wilaya' | 'region'
 let sheetOnSelect = null;
 
 const overlay  = $('luxSheetOverlay');
-const sheet    = $('luxSheet');
 const sheetTitleEl = $('luxSheetTitle');
 const sheetSearch  = $('luxSheetSearch');
 const sheetList    = $('luxSheetList');
 
 function openSheet(mode, title, items, selectedValue, onSelect) {
-  sheetMode    = mode;
   sheetOnSelect = onSelect;
   sheetTitleEl.textContent = title;
   sheetSearch.value = '';
@@ -132,7 +128,7 @@ overlay.addEventListener('click', e => {
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     if (sheetOpen) closeSheet();
-    else closeEgg();
+    else window.closeEgg?.();
   }
 });
 
@@ -392,7 +388,7 @@ function generateOrderId() {
     if (window.crypto && typeof window.crypto.randomUUID === 'function') {
       return window.crypto.randomUUID();
     }
-  } catch (_) {}
+  } catch {}
   return makeFallbackUuid();
 }
 
@@ -400,7 +396,7 @@ function ensureOrderId() {
   let id = '';
   try {
     id = sessionStorage.getItem(ORDER_ID_KEY) || '';
-  } catch (_) {
+  } catch {
     id = '';
   }
 
@@ -408,7 +404,7 @@ function ensureOrderId() {
     id = generateOrderId();
     try {
       sessionStorage.setItem(ORDER_ID_KEY, id);
-    } catch (_) {}
+    } catch {}
   }
 
   return id;
@@ -417,13 +413,10 @@ function ensureOrderId() {
 function clearOrderId() {
   try {
     sessionStorage.removeItem(ORDER_ID_KEY);
-  } catch (_) {}
+  } catch {}
 }
 
-function newOrderId() {
-  clearOrderId();
-  return ensureOrderId();
-}
+
 
 ensureOrderId();
 
@@ -475,14 +468,14 @@ ensureOrderId();
   document.addEventListener('copy', e => {
     if (!hasSelection()) return;
     e.preventDefault();
-    try { e.clipboardData?.setData('text/plain', ''); } catch (_) {}
+    try { e.clipboardData?.setData('text/plain', ''); } catch {}
     showOnce();
   });
 
   document.addEventListener('cut', e => {
     if (!hasSelection()) return;
     e.preventDefault();
-    try { e.clipboardData?.setData('text/plain', ''); } catch (_) {}
+    try { e.clipboardData?.setData('text/plain', ''); } catch {}
     showOnce();
   });
 
@@ -531,7 +524,7 @@ async function fetchOrderStatus(orderId) {
 
     if (!res.ok) return null;
     return await res.json().catch(() => null);
-  } catch (_) {
+  } catch {
     return null;
   }
 }
@@ -1417,8 +1410,8 @@ const zvSound = (() => {
     const nodes = bubbleNodes;
     bubbleNodes = null;
     setTimeout(() => {
-      try { nodes.noise.stop(); } catch (_) {}
-      try { nodes.lfo.stop(); } catch (_) {}
+      try { nodes.noise.stop(); } catch {}
+      try { nodes.lfo.stop(); } catch {}
     }, 400);
   }
 
@@ -2022,7 +2015,7 @@ if (!name || !phone) {
       let data = {};
       try {
         data = await res.json();
-      } catch (_) {
+      } catch {
         data = {};
       }
 
@@ -2047,7 +2040,7 @@ if (!name || !phone) {
       }
 
       await resolveAfterUncertainOutcome(orderId);
-    } catch (err) {
+    } catch {
       await resolveAfterUncertainOutcome(orderId);
     } finally {
       clearTimeout(timer);
@@ -2117,7 +2110,7 @@ if (!name || !phone) {
     const eggOverlay  = $('eggOverlay');
     const HOLD_MS     = 3000;
     const CIRCUMFERENCE = 2 * Math.PI * 22;
-    let holdTimer = null, startTime = 0, rafId = null, triggered = false;
+    let startTime = 0, rafId = null, triggered = false;
 
     function startHold(e) {
       e.preventDefault();
@@ -2789,7 +2782,7 @@ dz.classList.remove('analyzing');
 dz.classList.add('accepted');
 
         if (window.showToast) window.showToast('تم قبول صورة التصميم بنجاح.', 'جودة HD مؤكدة', 'ok');
-      } catch (err) {
+      } catch {
         shakeReject('تعذّر تحليل الصورة. حاول برفع صورة أخرى.');
       } finally {
         URL.revokeObjectURL(url);
@@ -2875,64 +2868,3 @@ dz.classList.add('accepted');
 
   resetMetrics();
 })();
-
-
-/* ── Pull-to-Refresh ── */
-(function(){
-  var THRESH=75;
-  var el=document.getElementById('ptr-wrap');
-  var sh=el.querySelector('.ptr-shape');
-  var tx=el.querySelector('.ptr-text');
-  var sy=0,raw=0,on=false,busy=false,raf=null;
-  function resist(y){
-    if(y<=50)return y*0.65;
-    if(y<=120)return 50*0.65+(y-50)*0.40;
-    return 50*0.65+70*0.40+(y-120)*0.20;
-  }
-  function lerp(a,b,t){return a+(b-a)*t;}
-  function clamp(v,lo,hi){return Math.max(lo,Math.min(hi,v));}
-  function morph(p){
-    p=clamp(p,0,1.6);
-    var w,h,br;
-    if(p<0.28){var t=p/0.28,s=Math.round(lerp(16,19,t));w=s;h=s;br=(s/2)+'px';}
-    else if(p<0.66){var t=(p-0.28)/0.38;w=18;h=Math.round(lerp(19,108,t));br='9px';}
-    else{var t2=clamp((p-0.66)/0.54,0,1);w=18;h=Math.round(lerp(108,158,t2));br='9px';}
-    sh.style.width=w+'px';sh.style.height=h+'px';sh.style.borderRadius=br;
-  }
-  function frame(){
-    var vis=resist(raw),p=vis/THRESH;
-    morph(p);sh.style.opacity=vis>3?'1':'0';
-    if(p>=0.30){tx.style.opacity='1';tx.textContent=vis>=THRESH?'Release to refresh':'Pull down to refresh';}
-    else{tx.style.opacity='0';}
-    raf=null;
-  }
-  document.addEventListener('touchstart',function(e){if(busy||window.scrollY>0)return;sy=e.touches[0].clientY;on=true;raw=0;},{passive:true});
-document.addEventListener('touchmove',function(e){if(on&&raw>0&&!busy)e.preventDefault();},{passive:false});
-  document.addEventListener('touchmove',function(e){if(!on||busy)return;raw=Math.max(e.touches[0].clientY-sy-20,0);if(raw>0&&!raf)raf=requestAnimationFrame(frame);},{passive:true});
-  document.addEventListener('touchend',function(){if(!on||busy)return;on=false;if(raf){cancelAnimationFrame(raf);raf=null;}resist(raw)>=THRESH?doRefresh():reset();raw=0;});
-  function reset(){sh.style.transition='width .38s cubic-bezier(.22,1,.36,1),height .38s cubic-bezier(.22,1,.36,1),border-radius .35s ease,opacity .22s ease';sh.style.width='16px';sh.style.height='16px';sh.style.borderRadius='8px';sh.style.opacity='0';tx.style.opacity='0';tx.textContent='Pull down to refresh';setTimeout(function(){sh.style.transition='';},450);}
-  function doRefresh(){busy=true;sh.style.transition='all .28s cubic-bezier(.22,1,.36,1)';sh.style.width='24px';sh.style.height='24px';sh.style.borderRadius='12px';sh.style.opacity='1';tx.textContent='Refreshing...';tx.style.opacity='1';el.classList.add('ptr-active');setTimeout(function(){location.reload();},1500);}
-})();
-function lwCopyPrompt() {
-  const text = lwUsingHiddenPrompt ? LW_PROMPT_HIDDEN : LW_PROMPT_VISIBLE;
-  const btn   = document.getElementById('lwCopyBtn');
-  const label = document.getElementById('lwCopyLabel');
-  const finish = () => {
-    btn.classList.add('copied');
-    label.textContent = 'تم ✓';
-    setTimeout(() => { btn.classList.remove('copied'); label.textContent = 'نسخ'; }, 2600);
-  };
-  if (navigator.clipboard?.writeText) {
-    navigator.clipboard.writeText(text).then(finish).catch(() => {
-      const ta = document.createElement('textarea');
-      ta.value = text; ta.style.cssText = 'position:fixed;opacity:0';
-      document.body.appendChild(ta); ta.select();
-      document.execCommand('copy'); ta.remove(); finish();
-    });
-  } else {
-    const ta = document.createElement('textarea');
-    ta.value = text; ta.style.cssText = 'position:fixed;opacity:0';
-    document.body.appendChild(ta); ta.select();
-    document.execCommand('copy'); ta.remove(); finish();
-  }
-}
