@@ -95,3 +95,26 @@ test('visual baseline: catalog top', async ({ page }) => {
   await page.waitForTimeout(1200);
   await expect(page).toHaveScreenshot('catalog-top.png', { maxDiffPixelRatio: 0.02, animations: 'disabled' });
 });
+
+test('slider swipe changes color', async ({ page }) => {
+  await page.goto('/catalog.html');
+  const box = await page.locator('#sliderWrap').boundingBox();
+  await page.mouse.move(box.x + box.width * 0.8, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.2, box.y + box.height / 2, { steps: 10 });
+  await page.mouse.up();
+  await expect(page.locator('#sumColor')).toHaveText('أسود');
+});
+
+test('size carousel drag changes size', async ({ page }) => {
+  await page.goto('/catalog.html');
+  await page.locator('#sizeCarousel').scrollIntoViewIfNeeded();
+  const box = await page.locator('#sizeCarousel').boundingBox();
+  await page.mouse.move(box.x + box.width * 0.8, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.8 - 160, box.y + box.height / 2, { steps: 15 });
+  await page.waitForTimeout(400);
+  await page.mouse.up();
+  await page.waitForTimeout(600);
+  await expect(page.locator('#sumSize')).not.toHaveText('M');
+});
