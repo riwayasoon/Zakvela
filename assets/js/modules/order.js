@@ -287,7 +287,7 @@ export function createOrder(deps) {
 
       const reject = (message, title, field) => {
         showToast(message, title, 'error');
-        field?.focus?.();
+        field?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
         return false;
       };
 

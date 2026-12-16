@@ -24,7 +24,6 @@ export function createSheet() {
     overlay.classList.add('show');
     sheetOpen = true;
     document.body.style.overflow = 'hidden';
-    setTimeout(() => sheetSearch.focus(), 400);
     // عناصر البحث/المختار حالة داخلية تُقرأ بالواجهة العامة أسفله،
     // لا خصائص خاصة على عنصر DOM يقرأها المستدعي (كسر تغليف سابق)
     currentItems = items;
