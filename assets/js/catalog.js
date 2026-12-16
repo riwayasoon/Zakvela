@@ -119,7 +119,7 @@ let eggLoading = null;
 let eggHeld = false;
 function loadEgg() {
   if (!eggLoading) {
-    eggLoading = import('./modules/egg.js?v=29e69465').then(m => {
+    eggLoading = import('./modules/egg.js?v=1aa61551').then(m => {
       eggApi = m.initEgg();
       return eggApi;
     });

@@ -27,7 +27,7 @@
 <link rel="apple-touch-icon" href="assets/img/favicon.png">
   <link rel="stylesheet" href="assets/css/tokens.css?v=129a0bbb">
 <link rel="stylesheet" href="assets/css/catalog-base.css?v=57e9eebb">
-  <link rel="stylesheet" href="assets/css/catalog-form.css?v=df345500">
+  <link rel="stylesheet" href="assets/css/catalog-form.css?v=8705c42d">
   <link rel="stylesheet" href="assets/css/catalog-price.css?v=4b2476c9">
   <link rel="stylesheet" href="assets/css/catalog-studio.css?v=8bb0919f">
 <link rel="stylesheet" href="assets/css/pull-refresh.css?v=c63fa3f1">
@@ -536,20 +536,19 @@
 </div>
 
 <!-- EASTER EGG -->
-<div class="egg-overlay" id="eggOverlay">
+<div class="egg-overlay" id="eggOverlay" aria-hidden="true">
   <div class="egg-bg" data-action="close-egg"></div>
-  <div class="egg-card">
-    <div class="egg-pulse"></div><div class="egg-pulse"></div><div class="egg-pulse"></div>
-    <div class="egg-monogram">ZV</div>
-    <div class="egg-title">ZAKVELA</div>
-    <div class="egg-line"></div>
+  <div class="egg-card" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="eggTitle">
+    <div class="egg-monogram" aria-hidden="true">ZV</div>
+    <div class="egg-title" id="eggTitle">ZAKVELA</div>
+    <div class="egg-line" aria-hidden="true"></div>
     <div class="egg-sub">علامة جزائرية أصيلة</div>
     <div class="egg-details">
       <div class="egg-detail"><span class="egg-detail-lbl">المنشأ</span><span class="egg-detail-val">الجزائر</span></div>
       <div class="egg-detail"><span class="egg-detail-lbl">القماش</span><span class="egg-detail-val">تويل</span></div>
-      <div class="egg-detail"><span class="egg-detail-lbl">العلامة</span></span><span class="egg-detail-val">Zakvela</span></div>
-    </div>      
-    <button class="egg-close" data-action="close-egg">إغلاق</button>
+      <div class="egg-detail"><span class="egg-detail-lbl">العلامة</span><span class="egg-detail-val">Zakvela</span></div>
+    </div>
+    <button class="egg-close" type="button" data-action="close-egg">إغلاق</button>
   </div>
 </div>
 
@@ -564,7 +563,7 @@
   <div class="toast-bar"></div>
 </div>
 
-<script type="module" src="assets/js/catalog.js?v=65c477f9"></script>
+<script type="module" src="assets/js/catalog.js?v=097cd798"></script>
 <script src="assets/js/pull-refresh.js?v=d204f9ca"></script>
 </body>
 </html> 

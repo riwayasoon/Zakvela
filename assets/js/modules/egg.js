@@ -43,39 +43,24 @@ export function initEgg() {
     triggered = true;
     ring.classList.remove('charging');
     circle.style.strokeDasharray = '0 200';
-
-    const emojis = ['✦', '◆', '✧', '▣', '◌', '✦', '◆'];
-    const rect = mark.getBoundingClientRect();
-    const cx = rect.left + rect.width / 2;
-    const cy = rect.top + rect.height / 2;
-
-    emojis.forEach((em, i) => {
-      const el = document.createElement('div');
-      el.className = 'egg-star';
-      el.textContent = em;
-      const angle = (i / emojis.length) * 2 * Math.PI;
-      const dist = 60 + Math.random() * 40;
-      el.style.setProperty('--tx', Math.cos(angle) * dist + 'px');
-      el.style.setProperty('--ty', Math.sin(angle) * dist + 'px');
-      el.style.left = cx + 'px';
-      el.style.top  = cy + 'px';
-      el.style.animationDelay = (i * 0.05) + 's';
-      document.body.appendChild(el);
-      setTimeout(() => el.remove(), 3000);
-    });
-
-    setTimeout(() => {
-      eggOverlay.classList.add('show');
-      document.body.style.overflow = 'hidden';
-    }, 200);
+    eggOverlay.classList.add('show');
+    eggOverlay.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+    eggOverlay.querySelector('.egg-card')?.focus({ preventScroll: true });
   }
 
   function closeEgg() {
+    if (!eggOverlay.classList.contains('show')) return;
     eggOverlay.classList.remove('show');
+    eggOverlay.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = '';
     triggered = false;
+    mark.focus?.({ preventScroll: true });
   }
 
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeEgg();
+  });
 
   brandLink.addEventListener('click', e => {
     if (triggered) e.preventDefault();

@@ -520,3 +520,22 @@ test('new order resets design text and surcharge', async ({ page }) => {
   }));
   expect(cleared).toEqual({ design: '', text: '' });
 });
+
+test('brand overlay: one calm motion, no pulses or stars, Escape closes', async ({ page }) => {
+  await page.goto('/catalog.html');
+  await expect(page.locator('.egg-pulse, .egg-star')).toHaveCount(0);
+  const mark = page.locator('#brandMark');
+  const box = await mark.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await expect(page.locator('#eggOverlay')).toHaveClass(/show/, { timeout: 5000 });
+  await page.mouse.up();
+  await expect(page.locator('#eggOverlay')).toHaveAttribute('aria-hidden', 'false');
+  await expect(page.locator('.egg-card')).toHaveAttribute('role', 'dialog');
+  await expect(page.locator('.egg-title')).toHaveText('ZAKVELA');
+  await expect(page.locator('.egg-sub')).toHaveText('علامة جزائرية أصيلة');
+  await expect(page.locator('.egg-detail-val')).toHaveText(['الجزائر', 'تويل', 'Zakvela']);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#eggOverlay')).not.toHaveClass(/show/);
+  await expect(page.locator('#eggOverlay')).toHaveAttribute('aria-hidden', 'true');
+});
