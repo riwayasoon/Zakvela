@@ -6,20 +6,26 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>ZAKVELA | المنتجات</title>
+<meta name="description" content="تشكيلة ZAKVELA: اختر اللون والمقاس، صمّم كتابتك أو ارفع تصميمك على التيشيرت، واطلب مع التوصيل إلى الولايات الـ58 والدفع عند الاستلام.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ZAKVELA">
+<meta property="og:locale" content="ar_DZ">
+<meta property="og:title" content="ZAKVELA | المنتجات">
+<meta property="og:description" content="تشكيلة ZAKVELA: اختر اللون والمقاس، صمّم كتابتك أو ارفع تصميمك على التيشيرت، واطلب مع التوصيل إلى الولايات الـ58 والدفع عند الاستلام.">
+<meta property="og:url" content="https://zakvela.shopping/catalog.html">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800&display=swap" rel="stylesheet">
 
-<link rel="preload" as="image" href="images/white.png" fetchpriority="high">
-<link rel="preload" as="image" href="images/black.png">
-<link rel="preload" as="image" href="imag/white1.png">
-<link rel="preload" as="image" href="imag/black1.png">
-<link rel="icon" href="im/favicon.png">
-<link rel="apple-touch-icon" href="im/favicon.png">
-  <link rel="stylesheet" href="assets/css/catalog-base.css?v=fdc7d482">
-  <link rel="stylesheet" href="assets/css/catalog-form.css?v=196cdfe0">
-  <link rel="stylesheet" href="assets/css/catalog-price.css?v=0e50b31d">
-  <link rel="stylesheet" href="assets/css/catalog-studio.css?v=da03f1a1">
+<link rel="preload" as="image" href="assets/img/white.webp" fetchpriority="high">
+<link rel="icon" href="assets/img/favicon.png">
+<link rel="apple-touch-icon" href="assets/img/favicon.png">
+  <link rel="stylesheet" href="assets/css/tokens.css?v=86096450">
+<link rel="stylesheet" href="assets/css/catalog-base.css?v=073af066">
+  <link rel="stylesheet" href="assets/css/catalog-form.css?v=ac80cda0">
+  <link rel="stylesheet" href="assets/css/catalog-price.css?v=32ad0170">
+  <link rel="stylesheet" href="assets/css/catalog-studio.css?v=e8dd193f">
+<meta property="og:image" content="https://zakvela.shopping/assets/img/logo.webp">
 </head>
 <body>
 
@@ -55,11 +61,11 @@
     <div class="slider-track-wrap" id="sliderWrap">
       <div class="slider-track" id="sliderTrack">
         <div class="slide slide-white">
-          <img src="images/white.png" alt="" class="product-img" loading="eager" fetchpriority="high">
+          <img src="assets/img/white.webp" srcset="assets/img/white-640.webp 640w, assets/img/white.webp 1024w" sizes="(max-width:640px) 100vw, 640px" alt="" class="product-img" loading="eager" fetchpriority="high">
           <div class="slide-label">أبيض — White</div>
         </div>
         <div class="slide slide-black">
-          <img src="images/black.png" alt="" class="product-img">
+          <img src="assets/img/black.webp" srcset="assets/img/black-640.webp 640w, assets/img/black.webp 1024w" sizes="(max-width:640px) 100vw, 640px" alt="" class="product-img" loading="lazy">
           <div class="slide-label">أسود — Black</div>
         </div>
       </div>
@@ -86,12 +92,8 @@
   <div class="size-section reveal">
     <div class="size-title">اختر المقاس</div>
     <div class="size-carousel-wrap" id="sizeCarousel">
-      <div class="size-fx" id="sizeFx" aria-hidden="true">
-        <div class="size-fx-trail"></div>
-        <div class="size-fx-burst"></div>
-      </div>
     </div>
-    <div class="size-active-label" id="sizeLabel">المقاس الحالي: <strong id="sizeCurrent">M</strong></div>
+    <div class="size-active-label" id="sizeLabel" aria-live="polite">المقاس الحالي: <strong id="sizeCurrent">M</strong></div>
   </div>
   
   </div>
@@ -186,7 +188,7 @@
     <!-- منطقة المعاينة / الكانفس -->
     <div class="tdz-stage-wrap">
       <div class="tdz-stage" id="tdzStage">
-        <img src="imag/white1.png" alt="" class="tdz-shirt-img" id="tdzShirtImg" draggable="false">
+        <img src="assets/img/white-studio.webp" srcset="assets/img/white-studio-640.webp 640w, assets/img/white-studio.webp 1024w" sizes="(max-width:640px) 100vw, 640px" alt="" class="tdz-shirt-img" id="tdzShirtImg" draggable="false" loading="lazy">
 
         <!-- منطقة الطباعة المسموحة (إرشادية فقط) -->
         <div class="tdz-print-area" id="tdzPrintArea"></div>
@@ -551,8 +553,8 @@
   <div class="toast-bar"></div>
 </div>
 
-<script type="module" src="assets/js/catalog.js?v=29717c76"></script>
-<script type="module" src="assets/js/catalog-studio.js?v=53e7edd4"></script>
+<script type="module" src="assets/js/catalog.js?v=9a28f448"></script>
+<script type="module" src="assets/js/catalog-studio.js?v=260c2beb"></script>
 <script src="assets/js/pull-refresh.js?v=d204f9ca"></script>
 </body>
 </html> 

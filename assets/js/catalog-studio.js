@@ -1,12 +1,16 @@
-import { fontState, initFontPicker } from './modules/studio-font.js?v=bc568dee';
+/* استوديو تصميم النص/الصورة على التيشرت — تنسيق فقط:
+   التسعير في studio-pricing، التصدير في studio-export، العدسة في
+   studio-zoom، السحب في studio-drag، الخطوط في studio-font.
+   التواصل مع الكتالوج عبر عقد events.js حصراً، بلا window globals. */
+import { fontState, initFontPicker } from './modules/studio-font.js?v=4274e2df';
+import { showToast } from './modules/toast.js?v=473e0489';
+import { CatalogEvents, emitCatalogEvent, onCatalogEvent, registerStudio } from './modules/events.js?v=65af0e83';
+import { computeDesignSurcharge } from './modules/studio-pricing.js?v=d61da605';
+import { createStudioExport } from './modules/studio-export.js?v=def0f2f6';
+import { createZoomLens } from './modules/studio-zoom.js?v=ac05d936';
+import { makeDraggable } from './modules/studio-drag.js?v=4d67167f';
 
-/* استوديو تصميم النص/الصورة — يُحمَّل بعد catalog.js */
-/* ══════════════════════════════════════
-   TEXT DESIGN STUDIO — LOGIC
-   يُحمَّل بعد سكريبت الصفحة الرئيسي (في وسم <script> خاص أو ملف منفصل)
-══════════════════════════════════════ */
-(() => {
-  'use strict';
+function initStudio() {
 
   const stage      = document.getElementById('tdzStage');
   const shirtImg   = document.getElementById('tdzShirtImg');
@@ -23,7 +27,7 @@ import { fontState, initFontPicker } from './modules/studio-font.js?v=bc568dee';
   const colorWhiteBtn = document.getElementById('tdzColorWhite');
   const colorBlackBtn = document.getElementById('tdzColorBlack');
   const hiddenOut   = document.getElementById('fTextDesignImage');
-const designToggleWrap   = document.getElementById('tdzDesignToggleWrap');
+  const designToggleWrap   = document.getElementById('tdzDesignToggleWrap');
   const designToggleCard   = document.getElementById('tdzDesignToggleCard');
   const designToggleSwitch = document.getElementById('tdzDesignToggleSwitch');
   const designTogglePrevImg= document.getElementById('tdzDesignTogglePreviewImg');
@@ -34,8 +38,7 @@ const designToggleWrap   = document.getElementById('tdzDesignToggleWrap');
   const imgSizeUp          = document.getElementById('tdzImgSizeUp');
   const imgSizeDown        = document.getElementById('tdzImgSizeDown');
   if (!stage || !textLayer) return; // القسم غير موجود في الصفحة
-  const SHIRT_IMAGES = { white: 'imag/white1.png', black: 'imag/black1.png' };
-  Object.values(SHIRT_IMAGES).forEach(src => { new Image().src = src; });
+  const SHIRT_IMAGES = { white: 'assets/img/white-studio.webp', black: 'assets/img/black-studio.webp' };
   const MIN_SIZE = 2;
   const MAX_SIZE = 40;
   const STEP     = 2;
@@ -56,72 +59,35 @@ const designToggleWrap   = document.getElementById('tdzDesignToggleWrap');
 
 
 
-  /* ══════════════════════════════════════
-     نظام تسعير التخصيص بحسب الحجم الحقيقي
-  ══════════════════════════════════════ */
-  // المساحة الحقيقية (بالسنتيمتر) التي تمثلها منطقة الطباعة tdzPrintArea
-  // ⚠️ عدّل هاتين القيمتين حسب القياس الفعلي على التيشرت الحقيقي (نفس منطق معايرة المنطقة التي قمت بها سابقاً)
 
-  // نظام تسعير احتياطي (يُستخدم فقط إن تعذّر قياس المساحة الحقيقية)
-  const FONT_SIZE_PRICE_TIERS = [
-    { minPx: 10, maxPx: 18, price: 1800, label: 'نص صغير' },
-    { minPx: 20, maxPx: 40, price: 2000, label: 'نص كبير' },
-  ];
-
-  
-
-
-  
-
-  
-
-  
-
-  function getTextPriceInfo(px) {
-    const eff = Math.round(px * fontState.widthMultiplier);
-    for (const tier of FONT_SIZE_PRICE_TIERS) {
-      if (eff >= tier.minPx && eff <= tier.maxPx) return tier;
-    }
-    return FONT_SIZE_PRICE_TIERS[FONT_SIZE_PRICE_TIERS.length - 1];
-  }
-
-  // تسعير الصورة: سعر ثابت حسب نسبة التكبير المختارة (10%–45% = صغير، 50%–100% = كبير) — مطابق تماماً لتسعير المورد
-  const IMAGE_SMALL_PRICE        = 1800;
-  const IMAGE_LARGE_PRICE        = 2000;
-  const IMAGE_SIZE_THRESHOLD_PCT = 50;
-
-  function getImagePriceByScale(scalePct) {
-    const isLarge = scalePct >= IMAGE_SIZE_THRESHOLD_PCT;
+  /* لقطة حالة الاستوديو للوحدات الفرعية (عدسة/تصدير) */
+  function getState() {
     return {
-      price: isLarge ? IMAGE_LARGE_PRICE : IMAGE_SMALL_PRICE,
-      label: isLarge ? 'تصميم كبير' : 'تصميم صغير',
-      areaCm2: null
+      text: textInput?.value || '',
+      fontSize, currentColor, designOnShirtEnabled, imgScalePct,
+      posXPct, posYPct, imgPosXPct, imgPosYPct,
+      imageSrc: imageLayerImg?.src || '',
     };
   }
-  let _designLineParts = { text: null, image: null };
+
+  const zoom = createZoomLens({ stage, textLayer, imageLayer, imageLayerImg, getState });
+  const exporter = createStudioExport({ getState, shirtImages: SHIRT_IMAGES });
 
   function recalcDesignSurcharge() {
-    let total = 0;
-    _designLineParts = { text: null, image: null };
-
-    const textVal = (textInput?.value || '').trim();
-    if (textVal.length > 0) {
-      const tierInfo = getTextPriceInfo(fontSize);
-      const textInfo = { price: tierInfo.price, label: tierInfo.label, areaCm2: null };
-      total += textInfo.price;
-      _designLineParts.text = textInfo;
-    }
-
-    if (designOnShirtEnabled && imageLayerImg?.src) {
-      const info = getImagePriceByScale(imgScalePct);
-      total += info.price;
-      _designLineParts.image = info;
-    }
-
-    window.setDesignSurcharge?.(total, _designLineParts);
+    const { total, parts } = computeDesignSurcharge({
+      text: textInput?.value || '',
+      fontSize,
+      widthMultiplier: fontState.widthMultiplier,
+      designOnShirtEnabled,
+      hasImage: !!imageLayerImg?.src,
+      imgScalePct,
+    });
+    // رسوم التخصيص إلى بطاقة السعر عبر عقد الأحداث لا window
+    emitCatalogEvent(CatalogEvents.DESIGN_SURCHARGE, { amount: total, breakdown: parts });
     checkDesignBoundary();
-    renderZoomLens();
+    zoom.renderZoomLens();
   }
+
   /* ── مزامنة لون التيشرت مع السلايدر الرئيسي إن وُجد ── */
   function applyColor(color) {
     currentColor = color === 'black' ? 'black' : 'white';
@@ -135,8 +101,8 @@ const designToggleWrap   = document.getElementById('tdzDesignToggleWrap');
 
   colorWhiteBtn?.addEventListener('click', () => applyColor('white'));
   colorBlackBtn?.addEventListener('click', () => applyColor('black'));
-/* ── ربط مع صورة التصميم المقبولة في قسم "ارفق تصميمك" ── */
-function trimTransparent(dataUrl) {
+  /* ── ربط مع صورة التصميم المقبولة في قسم "ارفق تصميمك" ── */
+  function trimTransparent(dataUrl) {
   return new Promise(resolve => {
     const img = new Image();
     img.onload = () => {
@@ -161,7 +127,7 @@ function trimTransparent(dataUrl) {
     img.onerror=()=>resolve(dataUrl);
     img.src=dataUrl;
   });
-}
+  }
   function checkUploadedDesignAvailability() {
     const approvedImg = document.getElementById('fDesignImage')?.value || '';
     if (approvedImg) {
@@ -171,7 +137,7 @@ function trimTransparent(dataUrl) {
   trimTransparent(approvedImg).then(src => {
     imageLayerImg.src = src;
   });
-}          } else {
+  }          } else {
       if (designToggleWrap) designToggleWrap.style.display = 'none';
       setDesignOnShirt(false);
     }
@@ -196,15 +162,12 @@ function trimTransparent(dataUrl) {
   });
 
   const fDesignImageEl = document.getElementById('fDesignImage');
-if (fDesignImageEl) {
+  if (fDesignImageEl) {
   const _observer = new MutationObserver(checkUploadedDesignAvailability);
   _observer.observe(fDesignImageEl, { attributes: true, attributeFilter: ['value'] });
-}
-let _boundaryWarnTimer = null;
+  }
+  let _boundaryWarnTimer = null;
 
-// استدعاء مبدئي واحد فقط
-checkUploadedDesignAvailability();
-imageLayerImg?.addEventListener('load', recalcDesignSurcharge);
 
   function checkDesignBoundary() {
     const printArea = document.getElementById('tdzPrintArea');
@@ -228,82 +191,10 @@ imageLayerImg?.addEventListener('load', recalcDesignSurcharge);
     clearTimeout(_boundaryWarnTimer);
     if (out) {
       _boundaryWarnTimer = setTimeout(() => {
-        window.showToast?.('قم بتعديل التصميم أو الخط داخل التيشرت', 'إضبط أبعاد', 'warn');
+        showToast('قم بتعديل التصميم أو الخط داخل التيشرت', 'إضبط أبعاد', 'warn');
       }, 700);
     }
   }
-  /* ── ZOOM LENS ── */
-  const ZOOM_FACTOR = 3.5;
-  const ZOOM_PX = 132;
-
-  function shouldShowLens() {
-    const hasSmallText = (textInput?.value||'').trim().length > 0 && fontSize < 10;
-    const hasSmallImg  = designOnShirtEnabled && imgScalePct < 25;
-    return hasSmallText || hasSmallImg;
-  }
-
-  function renderZoomLens() {
-    const zoomLens   = document.getElementById('tdzZoomLens');
-    const zoomCanvas = document.getElementById('tdzZoomCanvas');
-    if (!zoomLens || !zoomCanvas || !stage) return;
-    if (!shouldShowLens()) { zoomLens.style.display = 'none'; return; }
-    zoomLens.style.display = 'block';
-
-    const dpr = devicePixelRatio || 1;
-    const sz  = ZOOM_PX * dpr;
-    if (zoomCanvas.width !== sz) {
-      zoomCanvas.width  = sz; zoomCanvas.height = sz;
-      zoomCanvas.style.width = ZOOM_PX + 'px'; zoomCanvas.style.height = ZOOM_PX + 'px';
-    }
-    const ctx = zoomCanvas.getContext('2d');
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, ZOOM_PX, ZOOM_PX);
-
-    const sRect  = stage.getBoundingClientRect();
-    const focusX = (designOnShirtEnabled && imgScalePct < 25) ? imgPosXPct : posXPct;
-    const focusY = (designOnShirtEnabled && imgScalePct < 25) ? imgPosYPct : posYPct;
-    const dynamicZoom = Math.max(ZOOM_FACTOR, 30 / Math.max(1, fontSize));
-    const areaW  = ZOOM_PX / dynamicZoom;
-    const areaH  = ZOOM_PX / dynamicZoom;
-    const areaX  = focusX * sRect.width  - areaW / 2;
-    const areaY  = focusY * sRect.height - areaH / 2;
-
-    const shirtEl = document.getElementById('tdzShirtImg');
-    if (shirtEl?.complete && shirtEl.naturalWidth) {
-      const sr = shirtEl.getBoundingClientRect();
-      ctx.drawImage(shirtEl,
-    (sr.left - sRect.left - areaX) * dynamicZoom,
-        (sr.top  - sRect.top  - areaY) * dynamicZoom,
-        sr.width * dynamicZoom, sr.height * dynamicZoom);
-    }
-    if (designOnShirtEnabled && imageLayerImg?.complete && imageLayerImg.naturalWidth && imageLayer?.style.display !== 'none') {
-      const lr = imageLayer.getBoundingClientRect();
-      ctx.drawImage(imageLayerImg,
-    (lr.left - sRect.left - areaX) * dynamicZoom,
-        (lr.top  - sRect.top  - areaY) * dynamicZoom,
-        lr.width * dynamicZoom, lr.height * dynamicZoom);
-    }
-    const textVal = (textInput?.value||'').trim();
-    if (textVal && textLayer) {
-      const tr = textLayer.getBoundingClientRect();
-      ctx.save();
-      ctx.font = `700 ${Math.round(fontSize * dynamicZoom)}px "${fontState.custom||fontState.active||'Tajawal'}", Tajawal, sans-serif`;
-      ctx.fillStyle = currentColor === 'black' ? '#fff' : '#111';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'rtl';
-      ctx.fillText(textVal,
-        (tr.left - sRect.left + tr.width  / 2 - areaX) * dynamicZoom,
-        (tr.top  - sRect.top  + tr.height / 2 - areaY) * dynamicZoom);
-      ctx.restore();
-    }
-    ctx.strokeStyle = 'rgba(255,255,255,.08)';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(.5, .5, ZOOM_PX - 1, ZOOM_PX - 1);
-  }
-  // إن كان نظام السلايدر الرئيسي (showSlide) موجوداً، نتزامن معه تلقائياً
-  window.syncDesignMockup = function (slideIndex) {
-    applyColor(slideIndex === 1 ? 'black' : 'white');
-  };
-
   /* ── النص ── */
   function refreshTextContent() {
     const val = textInput.value.trim();
@@ -329,12 +220,12 @@ imageLayerImg?.addEventListener('load', recalcDesignSurcharge);
 
   sizeUp?.addEventListener('click', () => applySize(fontSize + STEP));
   sizeDown?.addEventListener('click', () => applySize(fontSize - STEP));
-  
-function applyImgScale(pct) {
+
+  function applyImgScale(pct) {
     imgScalePct = Math.min(IMG_MAX_SCALE, Math.max(IMG_MIN_SCALE, pct));
     if (imageLayer) {
       imageLayer.style.width  = (imgScalePct * 0.32) + '%';
-imageLayer.style.height = (imgScalePct * 0.32) + '%';
+  imageLayer.style.height = (imgScalePct * 0.32) + '%';
     }
     if (imgSizeNum) imgSizeNum.textContent = imgScalePct;
     markUnsaved();
@@ -343,106 +234,36 @@ imageLayer.style.height = (imgScalePct * 0.32) + '%';
 
   imgSizeUp?.addEventListener('click',   () => applyImgScale(imgScalePct + IMG_SCALE_STEP));
   imgSizeDown?.addEventListener('click', () => applyImgScale(imgScalePct - IMG_SCALE_STEP));
-  
-  
+
+
   /* ── الموضع ── */
   function applyPosition() {
     textLayer.style.left = (posXPct * 100) + '%';
     textLayer.style.top  = (posYPct * 100) + '%';
   }
 
-  function clamp01(n) { return Math.min(1, Math.max(0, n)); }
-
-  /* ── السحب (Pointer Events: يدعم اللمس والماوس معاً) ── */
-  let dragging = false;
-  let dragStartX = 0, dragStartY = 0;
-  let startPosX = 0, startPosY = 0;
-
-  function getStageRect() { return stage.getBoundingClientRect(); }
-
-  function onPointerDown(e) {
-    dragging = true;
-    textLayer.classList.add('dragging');
-    dragStartX = e.clientX;
-    dragStartY = e.clientY;
-    startPosX = posXPct;
-    startPosY = posYPct;
-    textLayer.setPointerCapture?.(e.pointerId);
-    e.preventDefault();
-  }
-
-  function onPointerMove(e) {
-    if (!dragging) return;
-    const rect = getStageRect();
-    const dx = (e.clientX - dragStartX) / rect.width;
-    const dy = (e.clientY - dragStartY) / rect.height;
-    posXPct = clamp01(startPosX + dx);
-    posYPct = clamp01(startPosY + dy);
-    applyPosition();
-    markUnsaved();
-    if (shouldShowLens()) renderZoomLens();
-  }
-
-  function onPointerUp(e) {
-    if (!dragging) return;
-    dragging = false;
-    textLayer.classList.remove('dragging');
-    textLayer.releasePointerCapture?.(e.pointerId);
-    checkDesignBoundary();
-    renderZoomLens();
-  }
-
-  textLayer.addEventListener('pointerdown', onPointerDown);
-  window.addEventListener('pointermove', onPointerMove);
-  window.addEventListener('pointerup', onPointerUp);
-  window.addEventListener('pointercancel', onPointerUp);
-/* ── سحب طبقة الصورة ── */
   function applyImagePosition() {
     if (!imageLayer) return;
     imageLayer.style.left = (imgPosXPct * 100) + '%';
     imageLayer.style.top  = (imgPosYPct * 100) + '%';
   }
 
-  let imgDragging = false;
-  let imgDragStartX = 0, imgDragStartY = 0;
-  let imgStartPosX = 0, imgStartPosY = 0;
+  /* ── سحب طبقتَي النص والصورة ── */
+  makeDraggable({
+    el: textLayer, stage,
+    getPos: () => ({ x: posXPct, y: posYPct }),
+    setPos: (x, y) => { posXPct = x; posYPct = y; applyPosition(); },
+    onMove: () => { markUnsaved(); if (zoom.shouldShowLens()) zoom.renderZoomLens(); },
+    onEnd: () => { checkDesignBoundary(); zoom.renderZoomLens(); },
+  });
+  makeDraggable({
+    el: imageLayer, stage,
+    getPos: () => ({ x: imgPosXPct, y: imgPosYPct }),
+    setPos: (x, y) => { imgPosXPct = x; imgPosYPct = y; applyImagePosition(); },
+    onMove: () => { markUnsaved(); if (zoom.shouldShowLens()) zoom.renderZoomLens(); },
+    onEnd: () => { checkDesignBoundary(); zoom.renderZoomLens(); },
+  });
 
-  function onImgPointerDown(e) {
-    imgDragging = true;
-    imageLayer.classList.add('dragging');
-    imgDragStartX = e.clientX;
-    imgDragStartY = e.clientY;
-    imgStartPosX = imgPosXPct;
-    imgStartPosY = imgPosYPct;
-    imageLayer.setPointerCapture?.(e.pointerId);
-    e.preventDefault();
-  }
-
-  function onImgPointerMove(e) {
-    if (!imgDragging) return;
-    const rect = getStageRect();
-    const dx = (e.clientX - imgDragStartX) / rect.width;
-    const dy = (e.clientY - imgDragStartY) / rect.height;
-    imgPosXPct = clamp01(imgStartPosX + dx);
-    imgPosYPct = clamp01(imgStartPosY + dy);
-    applyImagePosition();
-    markUnsaved();
-    if (shouldShowLens()) renderZoomLens();
-  }
-
-  function onImgPointerUp(e) {
-    if (!imgDragging) return;
-    imgDragging = false;
-    imageLayer.classList.remove('dragging');
-    imageLayer.releasePointerCapture?.(e.pointerId);
-    checkDesignBoundary();
-    renderZoomLens();
-  }
-
-  imageLayer?.addEventListener('pointerdown', onImgPointerDown);
-  window.addEventListener('pointermove',  onImgPointerMove);
-  window.addEventListener('pointerup',    onImgPointerUp);
-  window.addEventListener('pointercancel',onImgPointerUp);
   /* ── حالة الحفظ ── */
   function markUnsaved() {
     if (!savedOnce) return;
@@ -454,7 +275,7 @@ imageLayer.style.height = (imgScalePct * 0.32) + '%';
     if (hiddenOut) {
   hiddenOut.value = '';
   hiddenOut.dataset.exportKey = '';
-}
+  }
   }
 
   editAgainBtn?.addEventListener('click', () => {
@@ -462,226 +283,13 @@ imageLayer.style.height = (imgScalePct * 0.32) + '%';
     saveBtn.style.display = '';
   });
 
-  /* ── EXPORT / SAVE STATE ── */
-const EXPORT_SIZE = 1600;
-let exportLock = false;
-
-function tdzLoadImage(src) {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error('IMAGE_LOAD_FAILED'));
-    img.src = src;
-  });
-}
-
-function tdzWrapTextToLines(ctx, text, maxWidth) {
-  const paragraphs = String(text || '').split(/\n+/);
-  const lines = [];
-
-  for (const paragraph of paragraphs) {
-    const words = paragraph.trim().split(/\s+/).filter(Boolean);
-
-    if (!words.length) {
-      lines.push('');
-      continue;
-    }
-
-    let current = '';
-
-    for (const word of words) {
-      const test = current ? `${current} ${word}` : word;
-
-      if (ctx.measureText(test).width > maxWidth && current) {
-        lines.push(current);
-        current = word;
-      } else {
-        current = test;
-      }
-    }
-
-    if (current) lines.push(current);
-  }
-
-  return lines.length ? lines : [''];
-}
-
-function tdzDrawContain(ctx, img, boxX, boxY, boxW, boxH) {
-  const iw = img.naturalWidth || img.width;
-  const ih = img.naturalHeight || img.height;
-  if (!iw || !ih) return;
-
-  const ratio = Math.min(boxW / iw, boxH / ih);
-  const dw = iw * ratio;
-  const dh = ih * ratio;
-  const dx = boxX + (boxW - dw) / 2;
-  const dy = boxY + (boxH - dh) / 2;
-
-  ctx.drawImage(img, dx, dy, dw, dh);
-}
-
-function getExportKey() {
-  return JSON.stringify({
-    color: currentColor,
-    text: textInput?.value?.trim() || '',
-    fontSize: fontSize,
-    posXPct,
-    posYPct,
-    designOnShirtEnabled,
-    imgPosXPct,
-    imgPosYPct,
-    imgScalePct,
-    imageSrc: imageLayerImg?.src || '',
-  });
-}
-
-const _shirtImgCache = {};
-async function tdzLoadImageCached(src) {
-  if (_shirtImgCache[src]) return _shirtImgCache[src];
-  const img = await tdzLoadImage(src);
-  _shirtImgCache[src] = img;
-  return img;
-}
-
-async function exportDesignPNG() {
-  const stageEl = document.getElementById('tdzStage');
-  const shirtEl = document.getElementById('tdzShirtImg');
-  const textElLive = document.getElementById('tdzTextEl');
-  const textLayerEl = document.getElementById('tdzTextLayer');
-  const imageLayerEl = document.getElementById('tdzImageLayer');
-  const imageEl = document.getElementById('tdzImageLayerImg');
-
-  if (!stageEl || !shirtEl) throw new Error('MISSING_STAGE');
-
-  const text = (textInput?.value || '').trim();
-  const hasImage = !!(designOnShirtEnabled && imageEl?.src);
-  if (!text && !hasImage) throw new Error('NO_EXPORT_CONTENT');
-
-  if (document.fonts?.ready) {
-    try { await document.fonts.ready; } catch {}
-  }
-const exportFamily = fontState.custom || fontState.active || 'Tajawal';
-await document.fonts.load(`700 ${Math.max(8, Math.round(fontSize))}px "${exportFamily}"`).catch(() => {});
-  const stageRect = stageEl.getBoundingClientRect();
-  if (!stageRect.width || !stageRect.height) throw new Error('INVALID_STAGE');
-
-  const canvas = document.createElement('canvas');
-  canvas.width = EXPORT_SIZE;
-  canvas.height = EXPORT_SIZE;
-
-  const ctx = canvas.getContext('2d', { alpha: true });
-  if (!ctx) throw new Error('CANVAS_CTX_FAILED');
-
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = 'high';
-  ctx.clearRect(0, 0, EXPORT_SIZE, EXPORT_SIZE);
-
-  // التيشرت كما يظهر للمستخدم
-  const shirt = await tdzLoadImageCached(SHIRT_IMAGES[currentColor]);
-  const shirtRect = shirtEl.getBoundingClientRect();
-  const shirtBoxX = ((shirtRect.left - stageRect.left) / stageRect.width) * EXPORT_SIZE;
-  const shirtBoxY = ((shirtRect.top - stageRect.top) / stageRect.height) * EXPORT_SIZE;
-  const shirtBoxW = (shirtRect.width / stageRect.width) * EXPORT_SIZE;
-  const shirtBoxH = (shirtRect.height / stageRect.height) * EXPORT_SIZE;
-  tdzDrawContain(ctx, shirt, shirtBoxX, shirtBoxY, shirtBoxW, shirtBoxH);
-
-  // الصورة المرفوعة فوق التيشرت كما تظهر الآن
-  if (hasImage) {
-    try {
-      const overlay = await tdzLoadImage(imageEl.src);
-      const layerRect = imageLayerEl.getBoundingClientRect();
-      const layerBoxX = ((layerRect.left - stageRect.left) / stageRect.width) * EXPORT_SIZE;
-      const layerBoxY = ((layerRect.top - stageRect.top) / stageRect.height) * EXPORT_SIZE;
-      const layerBoxW = (layerRect.width / stageRect.width) * EXPORT_SIZE;
-      const layerBoxH = (layerRect.height / stageRect.height) * EXPORT_SIZE;
-      tdzDrawContain(ctx, overlay, layerBoxX, layerBoxY, layerBoxW, layerBoxH);
-    } catch {}
-  }
-
-  // النص كما يظهر للمستخدم الآن
-  if (text) {
-    const textRect = textLayerEl.getBoundingClientRect();
-    const textCenterX = (((textRect.left - stageRect.left) + textRect.width / 2) / stageRect.width) * EXPORT_SIZE;
-    const textCenterY = (((textRect.top - stageRect.top) + textRect.height / 2) / stageRect.height) * EXPORT_SIZE;
-
-    const textStyle = getComputedStyle(textElLive);
-    const liveFontSize = parseFloat(textStyle.fontSize) || fontSize;
-    const liveLineHeight = parseFloat(textStyle.lineHeight) || liveFontSize * 1.15;
-
-    const scale = EXPORT_SIZE / stageRect.width;
-    const exportFontSize = Math.max(8, Math.round(liveFontSize * scale));
-    const exportLineHeight = liveLineHeight * scale;
-
-    const maxLineWidth = Math.max(40, ((textRect.width - 12) / stageRect.width) * EXPORT_SIZE);
-
-    ctx.save();
-    const exportFamily = fontState.custom || fontState.active || 'Tajawal';
-    
-ctx.font = `700 ${exportFontSize}px "${exportFamily}", Tajawal, system-ui, sans-serif`;
-    ctx.fillStyle = currentColor === 'black' ? '#ffffff' : '#111111';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.direction = 'rtl';
-
-    const lines = tdzWrapTextToLines(ctx, text, maxLineWidth);
-    const totalHeight = exportLineHeight * lines.length;
-    let startY = textCenterY - totalHeight / 2 + exportLineHeight / 2;
-
-    lines.forEach(line => {
-      ctx.fillText(line, textCenterX, startY);
-      startY += exportLineHeight;
-    });
-
-    ctx.restore();
-  }
-
-  return canvas.toDataURL('image/png');
-}
-
-async function getFinalTextDesignImage(force = false) {
-  const hiddenOut = document.getElementById('fTextDesignImage');
-  const key = getExportKey();
-
-  if (!force && hiddenOut?.value && hiddenOut.dataset.exportKey === key) {
-    return hiddenOut.value;
-  }
-
-  if (exportLock && !force) {
-    return hiddenOut?.value || null;
-  }
-
-  exportLock = true;
-  try {
-    const dataUrl = await exportDesignPNG();
-    if (hiddenOut) {
-      hiddenOut.value = dataUrl;
-      hiddenOut.dataset.exportKey = key;
-    }
-    return dataUrl;
-  } catch {
-    return null;
-  } finally {
-    exportLock = false;
-  }
-}
-
-window.exportDesignPNG = exportDesignPNG;
-window.getTextDesignImage = getFinalTextDesignImage;
-
-window.tdzDesignStatus = function() {
-  const hasText = (textInput?.value || '').trim().length > 0;
-  const needsSave = hasText || designOnShirtEnabled;
-  return { needsSave, isSaved: savedOnce };
-};
-
-/* ── زر الحفظ ── */
-saveBtn?.addEventListener('click', async () => {
+  /* ── زر الحفظ ── */
+  saveBtn?.addEventListener('click', async () => {
   const hasText = (textInput?.value || '').trim().length > 0;
   const hasImage = !!(designOnShirtEnabled && imageLayerImg?.src);
 
   if (!hasText && !hasImage) {
-    window.showToast?.('أضف نصًا أو فعّل التصميم المرفوع أولاً.', 'لا يوجد محتوى', 'error');
+    showToast('أضف نصًا أو فعّل التصميم المرفوع أولاً.', 'لا يوجد محتوى', 'error');
     return;
   }
 
@@ -689,7 +297,7 @@ saveBtn?.addEventListener('click', async () => {
   saveLabel.textContent = 'جارٍ الحفظ...';
 
   try {
-    const dataUrl = await getFinalTextDesignImage(true);
+    const dataUrl = await exporter.getFinalTextDesignImage(true);
     if (!dataUrl) throw new Error('EXPORT_FAILED');
 
     savedOnce = true;
@@ -698,26 +306,46 @@ saveBtn?.addEventListener('click', async () => {
     saveBtn.style.display = 'none';
     statusBox.style.display = 'flex';
 
-    window.showToast?.('تم حفظ التصميم كما يظهر الآن.', 'تم الحفظ', 'ok');
+    showToast('تم حفظ التصميم كما يظهر الآن.', 'تم الحفظ', 'ok');
   } catch (err) {
     console.error(err);
-    window.showToast?.('تعذّر حفظ التصميم. تأكد من وجود محتوى صالح.', 'خطأ في الحفظ', 'error');
+    showToast('تعذّر حفظ التصميم. تأكد من وجود محتوى صالح.', 'خطأ في الحفظ', 'error');
   } finally {
     saveBtn.disabled = false;
     saveLabel.textContent = 'حفظ التصميم ✓';
   }
-});
+  });
 
-  
-initFontPicker({ textEl, markUnsaved, recalcDesignSurcharge });
+
+  /* ── واجهة الاستوديو المسجلة في عقد events.js ──
+     يطلبها نظام الطلب عند الإرسال؛ غيابها خطأ صريح لا صامت. */
+  registerStudio({
+    designStatus() {
+      const hasText = (textInput?.value || '').trim().length > 0;
+      return { needsSave: hasText || designOnShirtEnabled, isSaved: savedOnce };
+    },
+    getTextDesignImage: force => exporter.getFinalTextDesignImage(force),
+    exportDesignPNG: () => exporter.exportDesignPNG(),
+  });
+
+  // مزامنة لون التيشرت مع السلايدر الرئيسي عبر عقد الأحداث،
+  // وآخر لون يُعاد عند الاشتراك فلا يهم ترتيب التحميل
+  onCatalogEvent(CatalogEvents.COLOR_CHANGED, ({ index }) => {
+    applyColor(index === 1 ? 'black' : 'white');
+  });
+
+  initFontPicker({ textEl, markUnsaved, recalcDesignSurcharge });
 
   /* ── تهيئة أولية ── */
+  checkUploadedDesignAvailability();
+  imageLayerImg?.addEventListener('load', recalcDesignSurcharge);
   applyColor('white');
   applySize(42);
   applyPosition();
   refreshTextContent();
   applyImagePosition();
   applyImgScale(100);
-  
-  
-})();
+
+}
+
+initStudio();

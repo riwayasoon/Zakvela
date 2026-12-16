@@ -1,5 +1,6 @@
-/* ضغطة مطولة على شريط السعر. */
-(() => {
+/* ضغطة مطولة على شريط السعر. تُحمَّل كسولاً عند اقتراب شريط السعر
+   من الشاشة (انظر catalog.js) فلا تثقل التحميل الأول. */
+export function initPriceLongpress() {
   const ARM_MS     = 1500;
   const TOTAL_MS   = 5000;
   const WHISPER_MS = 2600;
@@ -387,4 +388,4 @@
   }
 
   bands.forEach(setupBand);
-})();
+}

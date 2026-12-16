@@ -14,8 +14,8 @@
 .form-group.full{grid-column:1/-1}
 label{font-size:.76rem;letter-spacing:.14em;color:var(--muted);font-weight:600}
 input,textarea{width:100%;padding:13px 16px;border-radius:13px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:#fff;font-size:.93rem;font-family:inherit;outline:none;transition:.2s ease;-webkit-appearance:none;appearance:none}
-input:focus,textarea:focus{border-color:rgba(255,255,255,.32);background:rgba(255,255,255,.07)}
-input::placeholder,textarea::placeholder{color:rgba(255,255,255,.25)}
+input:focus,textarea:focus{border-color:rgba(255,255,255,.55);background:rgba(255,255,255,.07)}
+input::placeholder,textarea::placeholder{color:rgba(255,255,255,.5)}
 textarea{resize:vertical;min-height:80px;line-height:1.7}
 .submit-btn-water {
   position: absolute;
@@ -135,11 +135,11 @@ textarea{resize:vertical;min-height:80px;line-height:1.7}
   text-align:right;
 }
 .lux-select-trigger:hover{
-  border-color:rgba(255,255,255,.24);
+  border-color:rgba(255,255,255,.55);
   background:rgba(255,255,255,.07);
 }
 .lux-select-trigger.open{
-  border-color:rgba(255,255,255,.32);
+  border-color:rgba(255,255,255,.55);
   background:rgba(255,255,255,.07);
 }
 .lux-select-trigger.disabled{
@@ -155,13 +155,13 @@ textarea{resize:vertical;min-height:80px;line-height:1.7}
   white-space:nowrap;
 }
 .lux-select-trigger-text.placeholder{
-  color:rgba(255,255,255,.25);
+  color:rgba(255,255,255,.5);
 }
 .lux-select-chevron{
   flex:none;
   width:18px;height:18px;
   display:grid;place-items:center;
-  color:rgba(255,255,255,.35);
+  color:rgba(255,255,255,.55);
   transition:transform .35s cubic-bezier(.22,1,.36,1), color .2s ease;
 }
 .lux-select-chevron svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
@@ -230,7 +230,7 @@ textarea{resize:vertical;min-height:80px;line-height:1.7}
 .lux-sheet-title{
   font-size:.72rem;
   letter-spacing:.28em;
-  color:rgba(255,255,255,.35);
+  color:rgba(255,255,255,.55);
   text-transform:uppercase;
   text-align:center;
   margin-bottom:12px;
@@ -244,7 +244,7 @@ textarea{resize:vertical;min-height:80px;line-height:1.7}
   position:absolute;
   right:13px;top:50%;
   transform:translateY(-50%);
-  color:rgba(255,255,255,.3);
+  color:rgba(255,255,255,.55);
   font-size:.85rem;
   pointer-events:none;
 }
@@ -270,7 +270,7 @@ textarea{resize:vertical;min-height:80px;line-height:1.7}
 .lux-search-clear:hover{
   background:rgba(255,255,255,.18);
   color:#fff;
-  border-color:rgba(255,255,255,.3);
+  border-color:rgba(255,255,255,.55);
   transform:translateY(-50%) scale(1.1);
 }
 .lux-search-clear.visible{
@@ -300,11 +300,11 @@ textarea{resize:vertical;min-height:80px;line-height:1.7}
   appearance:none;
 }
 .lux-sheet-search-input:focus{
-  border-color:rgba(255,255,255,.24);
+  border-color:rgba(255,255,255,.55);
   background:rgba(255,255,255,.08);
 }
 .lux-sheet-search-input::placeholder{
-  color:rgba(255,255,255,.2);
+  color:rgba(255,255,255,.5);
 }
 
 /* Options list */
@@ -385,7 +385,7 @@ textarea{resize:vertical;min-height:80px;line-height:1.7}
 .lux-sheet-empty{
   text-align:center;
   padding:32px 16px;
-  color:rgba(255,255,255,.2);
+  color:rgba(255,255,255,.55);
   font-size:.85rem;
   letter-spacing:.1em;
 }
@@ -428,7 +428,7 @@ textarea{resize:vertical;min-height:80px;line-height:1.7}
 .lux-toast.t-error .toast-bar{background:linear-gradient(90deg,#ff4040,#ff8080)}
 .lux-toast.t-warn  .toast-bar{background:linear-gradient(90deg,#ffaa00,#ffdd66)}
 .lux-toast.t-ok    .toast-bar{background:linear-gradient(90deg,#22cc66,#66ffaa)}
-.toast-x{flex:none;width:26px;height:26px;border-radius:50%;border:1px solid rgba(255,255,255,.10);background:rgba(255,255,255,.04);color:rgba(255,255,255,.4);font-size:.7rem;display:grid;place-items:center;cursor:pointer;transition:.2s ease;line-height:1}
+.toast-x{flex:none;width:26px;height:26px;border-radius:50%;border:1px solid rgba(255,255,255,.10);background:rgba(255,255,255,.04);color:rgba(255,255,255,.55);font-size:.7rem;display:grid;place-items:center;cursor:pointer;transition:.2s ease;line-height:1}
 .toast-x:hover{background:rgba(255,255,255,.10);color:#fff}
 
 /* EASTER EGG */
@@ -452,17 +452,17 @@ textarea{resize:vertical;min-height:80px;line-height:1.7}
 .egg-line{width:48px;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.3),transparent);margin:0 auto 22px}
 .egg-details{display:flex;gap:28px;margin-bottom:30px}
 .egg-detail{display:flex;flex-direction:column;gap:4px;align-items:center}
-.egg-detail-lbl{font-size:.6rem;letter-spacing:.2em;color:rgba(255,255,255,.3);text-transform:uppercase}
+.egg-detail-lbl{font-size:.6rem;letter-spacing:.2em;color:rgba(255,255,255,.55);text-transform:uppercase}
 .egg-detail-val{font-size:.88rem;font-weight:700;letter-spacing:.08em}
 .egg-close{padding:11px 32px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:var(--muted);font-size:.78rem;letter-spacing:.18em;cursor:pointer;transition:.25s ease;font-family:inherit}
-.egg-close:hover{color:#fff;border-color:rgba(255,255,255,.28);background:rgba(255,255,255,.09)}
+.egg-close:hover{color:#fff;border-color:rgba(255,255,255,.55);background:rgba(255,255,255,.09)}
 .egg-star{position:absolute;pointer-events:none;font-size:.9rem;animation:starFly 2.5s ease-out forwards;opacity:0}
 @keyframes starFly{0%{opacity:1;transform:translate(0,0) scale(0)}30%{opacity:1;transform:translate(var(--tx),var(--ty)) scale(1.2)}100%{opacity:0;transform:translate(calc(var(--tx)*2.2),calc(var(--ty)*2.2)) scale(.4)}}
 
 /* MULTI-ITEM PICKER */
 .multi-picker{display:flex;flex-direction:column;gap:10px;margin-top:2px}
 .mi-card{border:1px solid rgba(255,255,255,.10);border-radius:16px;padding:14px 16px;background:rgba(255,255,255,.03);display:flex;align-items:center;gap:14px;transition:border-color .3s ease,background .3s ease;animation:miSlideIn .35s cubic-bezier(.22,1,.36,1) both}
-.mi-card:hover{border-color:rgba(255,255,255,.18);background:rgba(255,255,255,.05)}
+.mi-card:hover{border-color:rgba(255,255,255,.55);background:rgba(255,255,255,.05)}
 .mi-design-toggle{margin-top:8px;width:100%}
 .mi-design-lbl{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:.72rem;letter-spacing:.1em;color:rgba(255,255,255,.45)}
 .mi-design-switch{width:38px;height:22px;border-radius:999px;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.16);position:relative;transition:background .25s ease,border-color .25s ease;flex:none}
@@ -482,7 +482,7 @@ textarea{resize:vertical;min-height:80px;line-height:1.7}
 .mi-sep{width:1px;height:28px;background:rgba(255,255,255,.08);flex:none}
 .mi-sizes{display:flex;gap:5px;flex-wrap:wrap;flex:1}
 .mi-size{padding:4px 10px;border-radius:8px;border:1.5px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03);font-size:.7rem;font-weight:700;letter-spacing:.1em;color:var(--muted);cursor:pointer;transition:.2s ease;user-select:none}
-.mi-size:hover{border-color:rgba(255,255,255,.25);color:#fff}
+.mi-size:hover{border-color:rgba(255,255,255,.55);color:#fff}
 .mi-size.active{border-color:rgba(255,255,255,.5);background:rgba(255,255,255,.08);color:#fff;box-shadow:0 2px 10px rgba(255,255,255,.06)}
-.mi-preview{flex:none;font-size:.65rem;letter-spacing:.14em;color:rgba(255,255,255,.28);white-space:nowrap}
+.mi-preview{flex:none;font-size:.65rem;letter-spacing:.14em;color:rgba(255,255,255,.55);white-space:nowrap}
 

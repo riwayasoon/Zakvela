@@ -1,5 +1,6 @@
 /* سلايدر الألوان وكاروسيل المقاسات. */
 import { state } from './state.js?v=96355c04';
+import { CatalogEvents, emitCatalogEvent } from './events.js?v=65af0e83';
 
 export const COLORS = ['أبيض', 'أسود'];
 const DOTS = ['white', 'black'];
@@ -17,7 +18,8 @@ export function createSlider(ui) {
     if (ui.sumColor) ui.sumColor.textContent = color;
     if (ui.sumDot) ui.sumDot.className = `sum-dot ${dot}`;
 
-    if (window.syncDesignMockup) window.syncDesignMockup(index);
+    // الاستوديو يتزامن عبر عقد الأحداث (events.js) لا window
+    emitCatalogEvent(CatalogEvents.COLOR_CHANGED, { index });
   }
 
   function updateSizeState(index) {
@@ -288,14 +290,33 @@ export function createSlider(ui) {
      موضع مستمر واحد (pos) يقود الدوائر الأربع، بفيزياء نابض واستيفاء إطارات
      كالسحب للتحديث: تكامل بزمن ثابت 1/240s، زخم من سرعة الإصبع،
      التفاف دائري متماثل، ورسم بتحويلات GPU فقط (transform/opacity). */
-  const sizeItems = SIZES.map(s => {
+  const sizeItems = SIZES.map((s, i) => {
     const el = document.createElement('div');
     el.className = 'size-item';
     el.textContent = s;
     el.style.transition = 'none';
+    // وصول لوحة المفاتيح وقارئ الشاشة: مجموعة راديو بمقاس واحد مختار
+    el.setAttribute('role', 'radio');
+    el.setAttribute('aria-label', `مقاس ${s}`);
+    el.setAttribute('aria-checked', i === state.size ? 'true' : 'false');
+    el.dataset.sizeIndex = String(i);
+    el.tabIndex = i === state.size ? 0 : -1;
     ui.carousel?.appendChild(el);
     return el;
   });
+  if (ui.carousel) {
+    ui.carousel.setAttribute('role', 'radiogroup');
+    ui.carousel.setAttribute('aria-label', 'اختر المقاس');
+  }
+  let ariaSizeIndex = state.size;
+  function syncSizeAria(index) {
+    if (index === ariaSizeIndex) return;
+    ariaSizeIndex = index;
+    sizeItems.forEach((el, i) => {
+      el.setAttribute('aria-checked', i === index ? 'true' : 'false');
+      el.tabIndex = i === index ? 0 : -1;
+    });
+  }
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const PX_PER_SIZE = 120;
 
@@ -478,6 +499,7 @@ export function createSlider(ui) {
     });
     if (crystal) crystal.draw(states.sort((x, y) => y.a - x.a), clamp(posV * 0.06, -0.35, 0.35));
     const nearest = wrapToArrayIndex(Math.round(pos), SIZES.length);
+    syncSizeAria(nearest);
     if (nearest !== state.size) {
       state.size = nearest;
       updateSizeState(nearest);
@@ -582,6 +604,23 @@ export function createSlider(ui) {
     });
     ui.carousel.addEventListener('pointercancel', e => {
       if (e.pointerId === dragId) sizeEnd(true);
+    });
+    // لوحة المفاتيح: الأسهم تنقل الاختيار بصرياً (يمين = المقاس الظاهر يميناً)
+    // وتنقل التركيز معه كما في مجموعة راديو، وEnter/مسافة يثبّتان المركَّز.
+    ui.carousel.addEventListener('keydown', e => {
+      const focused = Number(document.activeElement?.dataset?.sizeIndex);
+      const from = Number.isInteger(focused) ? focused : state.size;
+      let target = null;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') target = from + 1;
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') target = from - 1;
+      else if (e.key === 'Home') target = 0;
+      else if (e.key === 'End') target = SIZES.length - 1;
+      else if (e.key === 'Enter' || e.key === ' ') target = from;
+      if (target === null) return;
+      e.preventDefault();
+      const index = wrapToArrayIndex(target, SIZES.length);
+      goToSize(index);
+      sizeItems[index].focus();
     });
   }
   renderSizes();

@@ -1,4 +1,5 @@
 /* رفع التصميم وتحليل جودة الصورة. */
+import { showToast } from './toast.js?v=473e0489';
 (() => {
   const dz        = document.getElementById('designDropzone');
   const fileInput = document.getElementById('designFileInput');
@@ -88,7 +89,7 @@
     dz.classList.remove('analyzing');
     dz.classList.add('shake');
     setTimeout(() => dz.classList.remove('shake'), 460);
-    if (window.showToast) window.showToast(message, 'جودة الصورة غير كافية', 'error');
+    showToast(message, 'جودة الصورة غير كافية', 'error');
   }
 
   async function handleFile(file) {
@@ -161,7 +162,7 @@ hiddenData.value = outDataUrl;
 dz.classList.remove('analyzing');
 dz.classList.add('accepted');
 
-        if (window.showToast) window.showToast('تم قبول صورة التصميم بنجاح.', 'جودة HD مؤكدة', 'ok');
+        showToast('تم قبول صورة التصميم بنجاح.', 'جودة HD مؤكدة', 'ok');
       } catch {
         shakeReject('تعذّر تحليل الصورة. حاول برفع صورة أخرى.');
       } finally {

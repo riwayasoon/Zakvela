@@ -1,9 +1,24 @@
 /* نظام الطلب: المعرف، الإرسال، حالات النجاح/الفشل/المهلة، وإعادة التعيين. */
 import { state } from './state.js?v=96355c04';
-import { showToast } from './toast.js?v=caf18516';
-import { zvSound } from './sound.js?v=b232102b';
-import { startSubmitWater, stopSubmitWater } from './water.js?v=e940d31f';
+import { showToast } from './toast.js?v=473e0489';
+import { getStudio } from './events.js?v=65af0e83';
 import { ORDER_API, SOFT_WAIT_MS, HARD_TIMEOUT_MS, waitForOrderSettlement } from './order-api.js?v=3ce0b582';
+
+/* محرك ماء زر الإرسال وصوته يُحمَّلان كسولاً عند أول إرسال فعلي،
+   فلا يدخلان في التحميل الأول للصفحة. */
+let waterApi = null;
+let soundApi = null;
+async function loadSubmitFx() {
+  if (!waterApi) {
+    const [water, sound] = await Promise.all([
+      import('./water.js?v=e940d31f'),
+      import('./sound.js?v=b232102b'),
+    ]);
+    waterApi = water;
+    soundApi = sound.zvSound;
+  }
+  return waterApi;
+}
 
 const ORDER_ID_KEY = 'zakvela_order_id_v1';
 
@@ -74,8 +89,9 @@ export function createOrder(deps) {
 
 
   function showSuccessUI() {
-    zvSound.stopWaterLoop();
-    zvSound.playWaveCrash();
+    // الصوت محمّل حتماً هنا: لا نجاح بلا إرسال، والإرسال يحمّله أولاً
+    soundApi.stopWaterLoop();
+    soundApi.playWaveCrash();
     if (ui.formWrap) ui.formWrap.style.display = 'none';
     if (ui.successMsg) ui.successMsg.classList.add('show');
     showToast('تم استلام الطلب بنجاح.', 'تم الإرسال', 'ok');
@@ -143,13 +159,22 @@ export function createOrder(deps) {
       submitLock = false;
       return;
     }
-    const _tdzStatus = window.tdzDesignStatus?.();
-    if (_tdzStatus?.needsSave && !_tdzStatus?.isSaved) {
+    let studio;
+    try {
+      studio = getStudio();
+    } catch {
+      // كسر ربط صريح لا صامت: الاستوديو جزء من الصفحة ويجب أن يسجّل نفسه
+      showToast('تعذّر تجهيز التصميم، أعد تحميل الصفحة وحاول مجدداً.', 'خطأ', 'error');
+      submitLock = false;
+      return;
+    }
+    const _tdzStatus = studio.designStatus();
+    if (_tdzStatus.needsSave && !_tdzStatus.isSaved) {
       showToast('لا تنس حفظ تصميمك قبل المتابعة', 'على مهلك', 'warn');
       submitLock = false;
       return;
     }
-    const textDesignImage = await (window.getTextDesignImage ? window.getTextDesignImage() : Promise.resolve(null));
+    const textDesignImage = await studio.getTextDesignImage();
     const city    = state.deliveryMode === 'home' ? `${wilaya} - ${region}` : wilaya;
     const orderId = ensureOrderId();
 
@@ -162,7 +187,7 @@ export function createOrder(deps) {
       const lbl = btn.querySelector('.submit-btn-label');
       if (lbl) lbl.textContent = 'جارٍ الإرسال...';
       btn.classList.add('sending');
-      startSubmitWater(btn);
+      (await loadSubmitFx()).startSubmitWater(btn);
     }
 
     const softNoticeTimer = setTimeout(() => {
@@ -237,7 +262,7 @@ export function createOrder(deps) {
       clearTimeout(softNoticeTimer);
 
       if (btn) {
-        stopSubmitWater(btn);
+        waterApi?.stopSubmitWater(btn);
         btn.disabled = false;
         btn.classList.remove('sending');
         const lbl = btn.querySelector('.submit-btn-label');
@@ -286,7 +311,7 @@ export function createOrder(deps) {
     showSlide(0, false);
     goToSize(0, false);
 
-    if (ui.submitBtn)  stopSubmitWater(ui.submitBtn);
+    if (ui.submitBtn)  waterApi?.stopSubmitWater(ui.submitBtn);
     if (ui.formWrap)   ui.formWrap.style.display = '';
     if (ui.successMsg) ui.successMsg.classList.remove('show');
   }

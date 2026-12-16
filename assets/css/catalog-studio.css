@@ -17,7 +17,7 @@
   font-family:inherit;font-size:.8rem;font-weight:600;
   cursor:pointer;transition:.25s ease;
 }
-.tdz-color-btn:hover{border-color:rgba(255,255,255,.25);color:#fff}
+.tdz-color-btn:hover{border-color:rgba(255,255,255,.55);color:#fff}
 .tdz-color-btn.active{
   border-color:rgba(255,255,255,.5);
   background:rgba(255,255,255,.08);
@@ -110,7 +110,7 @@
   transform:translateX(-50%);
   font-size:.68rem;
   letter-spacing:.08em;
-  color:rgba(255,255,255,.28);
+  color:rgba(255,255,255,.55);
   background:rgba(0,0,0,.3);
   padding:6px 14px;
   border-radius:999px;
@@ -132,9 +132,9 @@
   transition:.2s ease;
 }
 .tdz-field input[type="text"]:focus{
-  border-color:rgba(255,255,255,.32);background:rgba(255,255,255,.07);
+  border-color:rgba(255,255,255,.55);background:rgba(255,255,255,.07);
 }
-.tdz-field input::placeholder{color:rgba(255,255,255,.25)}
+.tdz-field input::placeholder{color:rgba(255,255,255,.5)}
 
 .tdz-field-row{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap}
 .tdz-size-field{min-width:160px}
@@ -159,31 +159,9 @@
   flex:1;display:flex;align-items:baseline;justify-content:center;gap:4px;
 }
 #tdzSizeNum{font-size:1.1rem;font-weight:700;color:#fff;min-width:28px;text-align:center}
-.tdz-size-unit{font-size:.65rem;color:rgba(255,255,255,.4);letter-spacing:.06em}
+.tdz-size-unit{font-size:.65rem;color:rgba(255,255,255,.55);letter-spacing:.06em}
 
-.tdz-reset-btn{
-  height:50px;padding:0 20px;border-radius:13px;
-  border:1px solid rgba(255,255,255,.14);
-  background:rgba(255,255,255,.04);color:rgba(255,255,255,.7);
-  font-family:inherit;font-size:.82rem;font-weight:600;
-  cursor:pointer;transition:.2s ease;white-space:nowrap;
-}
-.tdz-reset-btn:hover{background:rgba(255,255,255,.09);color:#fff}
 
-/* مدى مرئي اختياري (مخفي بصرياً لكن يمكن إظهاره) */
-.tdz-size-range{
-  appearance:none;-webkit-appearance:none;width:100%;height:4px;
-  border-radius:999px;background:rgba(255,255,255,.1);outline:none;
-  margin-top:-4px;cursor:pointer;
-}
-.tdz-size-range::-webkit-slider-thumb{
-  appearance:none;-webkit-appearance:none;width:16px;height:16px;
-  border-radius:50%;background:#fff;cursor:pointer;
-  box-shadow:0 2px 8px rgba(0,0,0,.4);
-}
-.tdz-size-range::-moz-range-thumb{
-  width:16px;height:16px;border-radius:50%;background:#fff;border:none;cursor:pointer;
-}
 
 /* save button */
 .tdz-save-btn{
@@ -194,7 +172,7 @@
   cursor:pointer;transition:.25s ease;
   font-family:inherit;
 }
-.tdz-save-btn:hover{background:rgba(255,255,255,.11);border-color:rgba(255,255,255,.26)}
+.tdz-save-btn:hover{background:rgba(255,255,255,.11);border-color:rgba(255,255,255,.55)}
 .tdz-save-btn:active{transform:scale(.98)}
 .tdz-save-btn.tdz-saved{
   background:rgba(60,220,130,.10);
@@ -227,7 +205,6 @@
 @media(max-width:480px){
   .tdz-card{padding:22px 16px 24px}
   .tdz-field-row{flex-direction:column;align-items:stretch}
-  .tdz-reset-btn{width:100%}
 }
 
 /* ── DESIGN TOGGLE CARD ── */
@@ -251,7 +228,7 @@
 .tdz-design-toggle-preview img{width:100%;height:100%;object-fit:cover}
 .tdz-design-toggle-info{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
 .tdz-design-toggle-info strong{font-size:.86rem;color:#fff}
-.tdz-design-toggle-info span{font-size:.7rem;color:rgba(255,255,255,.4);line-height:1.4}
+.tdz-design-toggle-info span{font-size:.7rem;color:rgba(255,255,255,.55);line-height:1.4}
 .tdz-design-toggle-switch{
   flex:none;width:46px;height:26px;border-radius:999px;
   background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);
@@ -307,7 +284,7 @@
   overflow: hidden;
 }
 .tdz-font-dropzone:hover {
-  border-color: rgba(255,255,255,.32);
+  border-color: rgba(255,255,255,.55);
   background: rgba(255,255,255,.05);
 }
 .tdz-font-dropzone.drag-over {
@@ -343,7 +320,7 @@
 }
 .tdz-font-dz-text span {
   font-size: .68rem;
-  color: rgba(255,255,255,.35);
+  color: rgba(255,255,255,.55);
   letter-spacing: .06em;
 }
 
@@ -380,7 +357,7 @@
 }
 .tdz-font-accepted-info span {
   font-size: .66rem;
-  color: rgba(255,255,255,.35);
+  color: rgba(255,255,255,.55);
   letter-spacing: .06em;
 }
 .tdz-font-remove-btn {
@@ -427,7 +404,7 @@
 }
 .alfont-info{flex:1;min-width:0}
 .alfont-info strong{display:block;font-size:.88rem;color:#fff;margin-bottom:3px}
-.alfont-info span{font-size:.7rem;color:rgba(255,255,255,.38);letter-spacing:.04em}
+.alfont-info span{font-size:.7rem;color:rgba(255,255,255,.55);letter-spacing:.04em}
 .alfont-arr{flex:none;font-size:.9rem;color:rgba(120,210,255,.6);transition:transform .25s}
 .alfont-discover:hover .alfont-arr{transform:translateX(-5px)}
 
@@ -439,7 +416,7 @@
 .tdz-zoom-lens::before,.tdz-zoom-lens::after{content:'';position:absolute;background:rgba(255,255,255,.28);pointer-events:none;z-index:2}
 .tdz-zoom-lens::before{width:1px;height:22px;top:50%;left:50%;transform:translate(-50%,-50%)}
 .tdz-zoom-lens::after{width:22px;height:1px;top:50%;left:50%;transform:translate(-50%,-50%)}
-.tdz-zoom-badge{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);font-size:.52rem;letter-spacing:.12em;color:rgba(255,255,255,.35);background:rgba(0,0,0,.32);padding:2px 8px;border-radius:999px;z-index:3;white-space:nowrap;pointer-events:none}
+.tdz-zoom-badge{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);font-size:.52rem;letter-spacing:.12em;color:rgba(255,255,255,.55);background:rgba(0,0,0,.32);padding:2px 8px;border-radius:999px;z-index:3;white-space:nowrap;pointer-events:none}
 /* ── Pull-to-Refresh ── */
 html,body{overscroll-behavior-y:none}
 #ptr-wrap{position:fixed;top:0;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:10px;z-index:99998;pointer-events:none;padding-top:14px;direction:ltr}

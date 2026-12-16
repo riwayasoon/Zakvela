@@ -45,4 +45,3 @@ export function hideToast() {
   _toastTimer = null;
 }
 
-window.hideToast = hideToast;

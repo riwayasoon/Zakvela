@@ -140,10 +140,10 @@ function startLoad(){
       if(!hasFrames){
         // No images found — show placeholder
         loaderWrap.classList.add('done');
-        placeholder.style.display = 'flex';
+        if (placeholder) placeholder.style.display = 'flex';
         return;
       }
-      placeholder.style.display = 'none';
+      if (placeholder) placeholder.style.display = 'none';
       frameImg.classList.remove('hidden');
       renderFrame(0);
       // Now load black

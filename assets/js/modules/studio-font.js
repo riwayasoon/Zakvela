@@ -1,4 +1,5 @@
 /* منتقي خطوط الاستوديو ورفع الخط المخصص. */
+import { showToast } from './toast.js?v=473e0489';
 export const fontState = {
   active: 'Tajawal',
   custom: null,
@@ -44,7 +45,7 @@ export function initFontPicker({ textEl, markUnsaved, recalcDesignSurcharge }) {
     if (!fontExtOk(file.name)) {
       fontDropzone.classList.add('shake');
       setTimeout(() => fontDropzone.classList.remove('shake'), 460);
-      window.showToast?.('صيغة الخط غير مدعومة. استخدم TTF أو OTF أو WOFF.', 'خطأ', 'error');
+      showToast('صيغة الخط غير مدعومة. استخدم TTF أو OTF أو WOFF.', 'خطأ', 'error');
       return;
     }
 
@@ -81,11 +82,11 @@ export function initFontPicker({ textEl, markUnsaved, recalcDesignSurcharge }) {
     
 
       applyFontToStage(familyName);
-      window.showToast?.('تم تحميل الخط بنجاح.', 'خط مخصص', 'ok');
+      showToast('تم تحميل الخط بنجاح.', 'خط مخصص', 'ok');
     } catch {
       fontDropzone.classList.add('shake');
       setTimeout(() => fontDropzone.classList.remove('shake'), 460);
-      window.showToast?.('تعذّر قراءة ملف الخط. جرّب ملفاً آخر.', 'خطأ', 'error');
+      showToast('تعذّر قراءة ملف الخط. جرّب ملفاً آخر.', 'خطأ', 'error');
     }
   }
 

@@ -1,4 +1,5 @@
 /* ورقة الاختيار السفلية (ولاية/بلدية وأي قائمة مستقبلية). */
+import { CatalogEvents, emitCatalogEvent } from './events.js?v=65af0e83';
 const $ = id => document.getElementById(id);
 
 export function createSheet() {
@@ -82,7 +83,7 @@ export function createSheet() {
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
       if (sheetOpen) closeSheet();
-      else window.closeEgg?.();
+      else emitCatalogEvent(CatalogEvents.EGG_CLOSE_REQUEST);
     }
   });
 

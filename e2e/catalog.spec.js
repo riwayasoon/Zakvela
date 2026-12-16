@@ -245,3 +245,62 @@ test('crystal spheres fall back on WebGL context loss and restore', async ({ pag
   await page.evaluate(() => window.__loseExt.restoreContext());
   await expect(wrap).toHaveClass(/crystal/);
 });
+
+test('size carousel is keyboard operable with radio ARIA', async ({ page }) => {
+  await page.goto('/catalog.html');
+  const carousel = page.locator('#sizeCarousel');
+  await expect(carousel).toHaveAttribute('role', 'radiogroup');
+  const radios = page.locator('#sizeCarousel .size-item[role="radio"]');
+  await expect(radios).toHaveCount(4);
+  await expect(radios.nth(0)).toHaveAttribute('aria-checked', 'true');
+  await expect(radios.nth(0)).toHaveAttribute('tabindex', '0');
+  await expect(radios.nth(1)).toHaveAttribute('aria-checked', 'false');
+  await expect(radios.nth(1)).toHaveAttribute('tabindex', '-1');
+
+  // الأسهم تنقل الاختيار والتركيز معاً (يمين = المقاس الظاهر يميناً)
+  await radios.nth(0).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#sizeCurrent')).toHaveText('L', { timeout: 5_000 });
+  await expect(radios.nth(1)).toHaveAttribute('aria-checked', 'true');
+  await expect(radios.nth(1)).toBeFocused();
+
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#sizeCurrent')).toHaveText('XL', { timeout: 5_000 });
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.locator('#sizeCurrent')).toHaveText('L', { timeout: 5_000 });
+
+  // Enter يثبّت المقاس المركَّز
+  await radios.nth(3).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#sizeCurrent')).toHaveText('XXL', { timeout: 5_000 });
+  await expect(radios.nth(3)).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('#sumSize')).toHaveText('XXL');
+});
+
+test('no window globals coupling and lazy modules stay unloaded', async ({ page }) => {
+  const requested = [];
+  page.on('request', req => requested.push(req.url()));
+  await page.goto('/catalog.html');
+  await page.waitForTimeout(800);
+  const globals = await page.evaluate(() => [
+    'showToast', 'hideToast', 'zvSound', 'updateRegions', 'setDesignSurcharge',
+    'closeEgg', 'changeQty', 'submitOrder', 'resetForm',
+    'syncDesignMockup', 'exportDesignPNG', 'getTextDesignImage', 'tdzDesignStatus',
+  ].filter(name => name in window));
+  expect(globals).toEqual([]);
+  // البيضة وضغطة السعر والماء لا تُحمَّل مع التحميل الأول
+  for (const lazy of ['modules/egg.js', 'modules/price-longpress.js', 'modules/water.js']) {
+    expect(requested.some(url => url.includes(lazy)), lazy).toBe(false);
+  }
+});
+
+test('pages carry meta description and Open Graph', async ({ page }) => {
+  for (const path of ['/index.html', '/catalog.html', '/spin.html', '/Terms.html', '/Policy.html']) {
+    await page.goto(path);
+    const desc = await page.locator('meta[name="description"]').getAttribute('content');
+    expect(desc && desc.length).toBeGreaterThan(30);
+    await expect(page.locator('meta[property="og:title"]')).toHaveCount(1);
+    await expect(page.locator('meta[property="og:description"]')).toHaveCount(1);
+    await expect(page.locator('link[href^="assets/css/tokens.css"]')).toHaveCount(1);
+  }
+});

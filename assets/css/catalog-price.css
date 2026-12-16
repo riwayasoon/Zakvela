@@ -3,14 +3,14 @@
 .price-band::before{content:'';position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.04),transparent);animation:priceSweep 4s ease-in-out infinite;pointer-events:none}
 @keyframes priceSweep{0%,100%{left:-60%}50%{left:120%}}
 .price-left{display:flex;flex-direction:column;gap:4px}
-.price-label{font-size:.62rem;letter-spacing:.22em;color:rgba(255,255,255,.3);text-transform:uppercase}
+.price-label{font-size:.62rem;letter-spacing:.22em;color:rgba(255,255,255,.55);text-transform:uppercase}
 .price-main{display:flex;align-items:baseline;gap:6px}
 .price-amount{font-size:1.7rem;font-weight:800;letter-spacing:.02em;color:#fff;line-height:1}
 .price-currency{font-size:.78rem;font-weight:500;color:rgba(255,255,255,.55);letter-spacing:.1em}
-.price-old{font-size:.82rem;color:rgba(255,255,255,.28);text-decoration:line-through;letter-spacing:.04em}
+.price-old{font-size:.82rem;color:rgba(255,255,255,.55);text-decoration:line-through;letter-spacing:.04em}
 .price-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 .price-badge{padding:4px 12px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);font-size:.65rem;font-weight:700;letter-spacing:.14em;color:rgba(255,255,255,.7);text-transform:uppercase}
-.price-ship{font-size:.64rem;letter-spacing:.1em;color:rgba(255,255,255,.28)}
+.price-ship{font-size:.64rem;letter-spacing:.1em;color:rgba(255,255,255,.55)}
 
 /* ══════════════════════════════════════
    DELIVERY CARD
@@ -92,7 +92,7 @@
 .delivery-label{
   font-size: .6rem;
   letter-spacing: .22em;
-  color: rgba(255,255,255,.28);
+  color: rgba(255,255,255,.55);
   text-transform: uppercase;
   margin-bottom: 5px;
 }
@@ -133,10 +133,10 @@
     opacity .35s ease;
 }
 .delivery-price-col.home-col{
-  border-color: rgba(255,255,255,.10);
+  border-color: rgba(255,255,255,.55);
 }
 .delivery-price-col.desk-col{
-  border-color: rgba(255,255,255,.06);
+  border-color: rgba(255,255,255,.55);
   background: rgba(255,255,255,.02);
 }
 .delivery-price-col::after{
@@ -155,7 +155,7 @@
   mask-composite: exclude;
 }
 .delivery-price-col.selected{
-  border-color: rgba(255,255,255,.24);
+  border-color: rgba(255,255,255,.55);
   background: rgba(255,255,255,.07);
   box-shadow:
     0 0 0 1px rgba(255,255,255,.06),
@@ -187,7 +187,7 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  color: rgba(255,255,255,.28);
+  color: rgba(255,255,255,.55);
   letter-spacing: .04em;
 }
 .delivery-col-icon svg{
@@ -206,7 +206,7 @@
 }
 .delivery-currency{
   font-size: .58rem;
-  color: rgba(255,255,255,.35);
+  color: rgba(255,255,255,.55);
   letter-spacing: .1em;
   margin-top: -1px;
 }
@@ -292,10 +292,6 @@ footer{padding:24px 0 40px;border-top:1px solid rgba(255,255,255,.07);color:var(
 @media(max-width:640px){
   .form-grid{grid-template-columns:1fr}
   .form-card{padding:22px 16px}
-  .size-item.pos-1{transform:translateX(100px) scale(.85) translateZ(-60px)}
-  .size-item.pos-neg1{transform:translateX(-100px) scale(.85) translateZ(-60px)}
-  .size-item.pos-2{transform:translateX(165px) scale(.65) translateZ(-120px)}
-  .size-item.pos-neg2{transform:translateX(-165px) scale(.65) translateZ(-120px)}
 }
 
 /* ── LIQUID MORPH v5 ── */
@@ -409,7 +405,7 @@ footer{padding:24px 0 40px;border-top:1px solid rgba(255,255,255,.07);color:var(
 
 /* active */
 .mi-dot.active {
-  transform: scale(1.08) !important;
+  transform: scale(1.08);
 }
 
 .mi-dot-white.active {
@@ -426,7 +422,7 @@ footer{padding:24px 0 40px;border-top:1px solid rgba(255,255,255,.07);color:var(
 
 /* hover */
 .mi-dot:not(.active):hover {
-  transform: scale(1.04) !important;
+  transform: scale(1.04);
   opacity: .92;
 }
 
@@ -611,7 +607,7 @@ input, textarea {
   cursor:pointer;overflow:hidden;background:rgba(255,255,255,.02);
   transition:border-color .3s ease,background .3s ease;
 }
-.design-dropzone:hover{border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.04)}
+.design-dropzone:hover{border-color:rgba(255,255,255,.55);background:rgba(255,255,255,.04)}
 .design-dropzone.drag-over{border-color:rgba(120,210,255,.6);background:rgba(80,180,255,.07)}
 .design-dropzone.accepted{cursor:default}
 .design-dropzone.shake{animation:designShake .45s ease}
@@ -637,7 +633,7 @@ input, textarea {
 }
 .design-dz-icon svg{width:24px;height:24px}
 .design-dz-text strong{display:block;font-size:.92rem;margin-bottom:4px;color:#fff}
-.design-dz-text span{font-size:.74rem;color:rgba(255,255,255,.35)}
+.design-dz-text span{font-size:.74rem;color:rgba(255,255,255,.55)}
 
 .design-analysis{
   position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
@@ -654,7 +650,7 @@ input, textarea {
 .design-analysis-label{font-size:.78rem;letter-spacing:.06em;color:rgba(255,255,255,.65)}
 
 .design-metrics{display:flex;gap:18px}
-.design-metric{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:.6rem;letter-spacing:.05em;color:rgba(255,255,255,.35)}
+.design-metric{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:.6rem;letter-spacing:.05em;color:rgba(255,255,255,.55)}
 .dm-dot{
   width:10px;height:10px;border-radius:50%;
   background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);
@@ -689,7 +685,7 @@ input, textarea {
 }
 .design-preview-remove:hover{background:rgba(255,255,255,.12);color:#fff}
 
-.design-hint{margin-top:14px;text-align:center;font-size:.66rem;letter-spacing:.05em;color:rgba(255,255,255,.25)}
+.design-hint{margin-top:14px;text-align:center;font-size:.66rem;letter-spacing:.05em;color:rgba(255,255,255,.55)}
 
 /* ══════════════════════════════════════
    TEXT DESIGN STUDIO — ZAKVELA

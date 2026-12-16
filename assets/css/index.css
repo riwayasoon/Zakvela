@@ -1,14 +1,9 @@
+/* تجاوزات الصفحة الرئيسية فوق tokens.css المشتركة */
  :root{
   --bg:#020202;
-  --bg-2:#090909;
-  --card:rgba(255,255,255,.06);
-  --card-2:rgba(255,255,255,.10);
   --line:rgba(255,255,255,.16);
   --text:#ffffff;
   --muted:rgba(255,255,255,.82);
-  --soft:rgba(255,255,255,.55);
-  --accent:#ffffff;
-  --radius:24px;
   --shadow:0 24px 70px rgba(0,0,0,.62);
 }
 
@@ -74,7 +69,7 @@
       font-weight:800;
       letter-spacing:.08em;
       position:relative;
-      overflow:visible!important;
+      overflow:visible;
     }
     
     .brand-text{
@@ -152,7 +147,7 @@
 }
   .nav-cta:hover{
   transform:translateY(-1px);
-  border-color:rgba(255,255,255,.32);
+  border-color:rgba(255,255,255,.55);
   background:linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,.08));
 }
 
@@ -278,16 +273,7 @@
 
     .btn-primary:hover{transform:translateY(-2px)}
 
-    .btn-ghost{
-      background:rgba(255,255,255,.04);
-      color:#fff;
-      border-color:rgba(255,255,255,.12);
-    }
 
-    .btn-ghost:hover{
-      background:rgba(255,255,255,.07);
-      transform:translateY(-2px);
-    }
 
 .btn-contact{
       background:transparent;
@@ -461,7 +447,7 @@
 
     .card:hover{
       transform:translateY(-4px);
-      border-color:rgba(255,255,255,.18);
+      border-color:rgba(255,255,255,.55);
       background:linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.04));
     }
 
@@ -733,7 +719,7 @@
     .seam-tag{
       font-family:"Tajawal",system-ui,sans-serif;
       font-size:.58rem;letter-spacing:.26em;
-      color:rgba(255,255,255,.32);text-transform:uppercase;
+      color:rgba(255,255,255,.55);text-transform:uppercase;
       opacity:0;transform:translateY(6px);
       transition:opacity .55s ease .52s, transform .55s ease .52s;
     }
@@ -954,7 +940,7 @@
 
 .hub-branch:hover {
   background: var(--card);
-  border-color: rgba(255,255,255,.35);
+  border-color: rgba(255,255,255,.55);
   transform: translate(-50%, -50%) scale(1.12) !important;
   box-shadow: 0 0 24px rgba(255,255,255,.20), inset 0 1px 0 rgba(255,255,255,.18);
 }
