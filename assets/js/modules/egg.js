@@ -10,7 +10,7 @@ export function initEgg() {
   const ring        = $('markRing');
   const circle      = $('ringCircle');
   const eggOverlay  = $('eggOverlay');
-  const HOLD_MS     = 3000;
+  const HOLD_MS     = 1400;
   const CIRCUMFERENCE = 2 * Math.PI * 22;
   let startTime = 0, rafId = null, triggered = false;
 
@@ -19,12 +19,14 @@ export function initEgg() {
     triggered = false;
     startTime = Date.now();
     ring.classList.add('charging');
+    mark.classList.add('holding');
 
     function tick() {
       const elapsed = Date.now() - startTime;
       const pct = Math.min(elapsed / HOLD_MS, 1);
       const dash = pct * CIRCUMFERENCE;
       circle.style.strokeDasharray = `${dash} ${CIRCUMFERENCE}`;
+      mark.style.setProperty('--hold', pct.toFixed(3));
       if (pct < 1) rafId = requestAnimationFrame(tick);
       else triggerEgg();
     }
@@ -36,13 +38,17 @@ export function initEgg() {
     if (triggered) return;
     cancelAnimationFrame(rafId);
     ring.classList.remove('charging');
+    mark.classList.remove('holding');
     circle.style.strokeDasharray = '0 200';
+    mark.style.setProperty('--hold', '0');
   }
 
   function triggerEgg() {
     triggered = true;
     ring.classList.remove('charging');
+    mark.classList.remove('holding');
     circle.style.strokeDasharray = '0 200';
+    mark.style.setProperty('--hold', '0');
     eggOverlay.classList.add('show');
     eggOverlay.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
@@ -62,14 +68,18 @@ export function initEgg() {
     if (e.key === 'Escape') closeEgg();
   });
 
+  // نقرة على العلامة لا تفعل شيئاً: الفتح بالضغط المطول فقط،
+  // ونص العلامة بجانبها يبقى رابط الرئيسية.
+  mark.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); });
   brandLink.addEventListener('click', e => {
     if (triggered) e.preventDefault();
   });
 
-  mark.addEventListener('mousedown', startHold);
-  window.addEventListener('mouseup', cancelHold);
-  mark.addEventListener('touchstart', startHold, { passive: false });
-  window.addEventListener('touchcancel', cancelHold);
+  mark.addEventListener('pointerdown', startHold);
+  window.addEventListener('pointerup', cancelHold);
+  window.addEventListener('pointercancel', cancelHold);
+  mark.addEventListener('pointerleave', cancelHold);
+  mark.addEventListener('contextmenu', e => e.preventDefault());
 
   // الإغلاق من الخارج (Escape/زر) عبر عقد الأحداث لا window.closeEgg
   onCatalogEvent(CatalogEvents.EGG_CLOSE_REQUEST, closeEgg);

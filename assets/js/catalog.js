@@ -119,7 +119,7 @@ let eggLoading = null;
 let eggHeld = false;
 function loadEgg() {
   if (!eggLoading) {
-    eggLoading = import('./modules/egg.js?v=1aa61551').then(m => {
+    eggLoading = import('./modules/egg.js?v=1879f6c8').then(m => {
       eggApi = m.initEgg();
       return eggApi;
     });
@@ -135,11 +135,11 @@ if (brandMark) {
     eggHeld = true;
     loadEgg().then(api => { if (eggHeld) api.startHold(e); });
   };
-  brandMark.addEventListener('mousedown', shimHold);
-  brandMark.addEventListener('touchstart', shimHold, { passive: false });
+  brandMark.addEventListener('pointerdown', shimHold);
+  brandMark.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); });
   const releaseHold = () => { eggHeld = false; };
-  window.addEventListener('mouseup', releaseHold);
-  window.addEventListener('touchcancel', releaseHold);
+  window.addEventListener('pointerup', releaseHold);
+  window.addEventListener('pointercancel', releaseHold);
 }
 
 /* ── تحميل كسول: ضغطة شريط السعر المطولة ──
