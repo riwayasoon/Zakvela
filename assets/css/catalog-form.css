@@ -433,11 +433,11 @@ textarea{resize:vertical;min-height:80px;line-height:1.7}
 
 /* EASTER EGG */
 .mark-ring{position:absolute;inset:-5px;border-radius:17px;pointer-events:none;z-index:10}
-.mark-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
-.mark-ring circle{fill:none;stroke:rgba(255,255,255,.0);stroke-width:2.5;stroke-linecap:round;stroke-dasharray:0 200;transition:stroke-dasharray .05s linear,stroke .2s ease}
-.mark-ring.charging circle{stroke:#fff;filter:drop-shadow(0 0 6px rgba(255,255,255,.55))}
+.mark-ring svg{width:100%;height:100%}
+.mark-ring rect{fill:none;stroke:rgba(255,255,255,.0);stroke-width:2.5;stroke-linecap:round;stroke-dasharray:0 100;transition:stroke .2s ease}
+.mark-ring.charging rect{stroke:#fff;filter:drop-shadow(0 0 6px rgba(255,255,255,.55))}
 #brandMark{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-#brandMark::before{content:"";position:absolute;inset:0;border-radius:inherit;background:#fff;transform:scaleY(var(--hold,0));transform-origin:bottom;transition:transform .18s ease-out}
+#brandMark::before{content:"";position:absolute;inset:0;border-radius:inherit;background:#fff;-webkit-mask-image:linear-gradient(to top,#000 calc(var(--hold,0) * 100%),transparent calc(var(--hold,0) * 100%));mask-image:linear-gradient(to top,#000 calc(var(--hold,0) * 100%),transparent calc(var(--hold,0) * 100%))}
 #brandMark.holding::before{transition:none}
 #brandMark .mark-svg{position:relative;z-index:1;mix-blend-mode:difference;color:#fff}
 #brandMark .mark-ring{z-index:2}

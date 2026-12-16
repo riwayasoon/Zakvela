@@ -11,7 +11,7 @@ export function initEgg() {
   const circle      = $('ringCircle');
   const eggOverlay  = $('eggOverlay');
   const HOLD_MS     = 1400;
-  const CIRCUMFERENCE = 2 * Math.PI * 22;
+  const CIRCUMFERENCE = 100; // pathLength على المستطيل المدوّر
   let startTime = 0, rafId = null, triggered = false;
 
   function startHold(e) {
@@ -39,7 +39,7 @@ export function initEgg() {
     cancelAnimationFrame(rafId);
     ring.classList.remove('charging');
     mark.classList.remove('holding');
-    circle.style.strokeDasharray = '0 200';
+    circle.style.strokeDasharray = '0 100';
     mark.style.setProperty('--hold', '0');
   }
 
@@ -47,7 +47,7 @@ export function initEgg() {
     triggered = true;
     ring.classList.remove('charging');
     mark.classList.remove('holding');
-    circle.style.strokeDasharray = '0 200';
+    circle.style.strokeDasharray = '0 100';
     mark.style.setProperty('--hold', '0');
     eggOverlay.classList.add('show');
     eggOverlay.setAttribute('aria-hidden', 'false');
