@@ -327,11 +327,15 @@ export function createSlider(ui) {
     const canvas = document.createElement('canvas');
     canvas.className = 'size-crystal';
     canvas.setAttribute('aria-hidden', 'true');
-    const gl = canvas.getContext('webgl', { alpha: true, antialias: true });
+    const gl = canvas.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: false });
     if (!gl) return null;
     const vs = `attribute vec2 p; void main(){ gl_Position = vec4(p,0.,1.); }`;
     const fs = `
+      #ifdef GL_FRAGMENT_PRECISION_HIGH
       precision highp float;
+      #else
+      precision mediump float;
+      #endif
       uniform vec2 uRes;
       uniform vec4 uS[4];      // cx, cy, r, alpha (بكسل جهاز، y من الأعلى)
       uniform float uRoll;     // إزاحة الضوء مع سرعة التدحرج
@@ -381,36 +385,35 @@ export function createSlider(ui) {
         }
         gl_FragColor = outCol;
       }`;
-    function shader(type, src) {
-      const sh = gl.createShader(type);
-      gl.shaderSource(sh, src);
-      gl.compileShader(sh);
-      return gl.getShaderParameter(sh, gl.COMPILE_STATUS) ? sh : null;
-    }
-    const vsh = shader(gl.VERTEX_SHADER, vs);
-    const fsh = shader(gl.FRAGMENT_SHADER, fs);
-    if (!vsh || !fsh) return null;
-    const prog = gl.createProgram();
-    gl.attachShader(prog, vsh);
-    gl.attachShader(prog, fsh);
-    gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
-    gl.useProgram(prog);
-    const buf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
-    const loc = gl.getAttribLocation(prog, 'p');
-    gl.enableVertexAttribArray(loc);
-    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-    gl.enable(gl.BLEND);
-    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-    const uRes = gl.getUniformLocation(prog, 'uRes');
-    const uS = gl.getUniformLocation(prog, 'uS');
-    const uRoll = gl.getUniformLocation(prog, 'uRoll');
-    ui.carousel.prepend(canvas);
-    ui.carousel.classList.add('crystal');
-    return {
-      draw(states, roll) {
+    let drawImpl = null;
+    function init() {
+      function shader(type, src) {
+        const sh = gl.createShader(type);
+        gl.shaderSource(sh, src);
+        gl.compileShader(sh);
+        return gl.getShaderParameter(sh, gl.COMPILE_STATUS) ? sh : null;
+      }
+      const vsh = shader(gl.VERTEX_SHADER, vs);
+      const fsh = shader(gl.FRAGMENT_SHADER, fs);
+      if (!vsh || !fsh) return false;
+      const prog = gl.createProgram();
+      gl.attachShader(prog, vsh);
+      gl.attachShader(prog, fsh);
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return false;
+      gl.useProgram(prog);
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(prog, 'p');
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      const uRes = gl.getUniformLocation(prog, 'uRes');
+      const uS = gl.getUniformLocation(prog, 'uS');
+      const uRoll = gl.getUniformLocation(prog, 'uRoll');
+      drawImpl = (states, roll) => {
         const w = ui.carousel.clientWidth, h = ui.carousel.clientHeight;
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         const W = Math.round(w * dpr), H = Math.round(h * dpr);
@@ -431,7 +434,28 @@ export function createSlider(ui) {
         gl.uniform4fv(uS, data);
         gl.uniform1f(uRoll, roll);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
-      },
+      };
+      return true;
+    }
+    if (!init()) return null;
+    // فقدان سياق GPU (ضغط ذاكرة/تبديل تطبيق): عودة فورية لدوائر CSS
+    // بدل كرات مختفية، ثم إعادة بناء الإضاءة عند استعادة السياق.
+    canvas.addEventListener('webglcontextlost', e => {
+      e.preventDefault();
+      drawImpl = null;
+      canvas.style.display = 'none';
+      ui.carousel.classList.remove('crystal');
+    });
+    canvas.addEventListener('webglcontextrestored', () => {
+      if (!init()) return;
+      canvas.style.display = '';
+      ui.carousel.classList.add('crystal');
+      renderSizes();
+    });
+    ui.carousel.prepend(canvas);
+    ui.carousel.classList.add('crystal');
+    return {
+      draw(states, roll) { if (drawImpl) drawImpl(states, roll); },
     };
   })();
 
@@ -496,8 +520,8 @@ export function createSlider(ui) {
     if (!animate || reducedMotion) { snapSizes(); return; }
     kickSizes();
   }
-  function renderSizeCarousel(animate = true) {
-    if (!animate) { posTarget = state.size; snapSizes(); return; }
+  function renderSizeCarousel() {
+    // إعادة رسم فقط (تغيّر حجم الشاشة): لا قفز للموضع ولا إلغاء لحركة جارية
     renderSizes();
   }
 

@@ -229,3 +229,19 @@ test('size circles settle centered and side click selects', async ({ page }) => 
   });
   expect(tx2).toContain('translateX(0');
 });
+
+test('crystal spheres fall back on WebGL context loss and restore', async ({ page }) => {
+  await page.goto('/catalog.html');
+  await page.locator('#sizeCarousel').scrollIntoViewIfNeeded();
+  const wrap = page.locator('#sizeCarousel');
+  await expect(wrap).toHaveClass(/crystal/);
+  await page.evaluate(() => {
+    const gl = document.querySelector('.size-crystal').getContext('webgl');
+    window.__loseExt = gl.getExtension('WEBGL_lose_context');
+    window.__loseExt.loseContext();
+  });
+  // عند فقدان السياق تعود دوائر CSS بدل اختفاء الكرات
+  await expect(wrap).not.toHaveClass(/crystal/);
+  await page.evaluate(() => window.__loseExt.restoreContext());
+  await expect(wrap).toHaveClass(/crystal/);
+});
