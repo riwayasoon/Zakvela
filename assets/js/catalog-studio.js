@@ -1,4 +1,4 @@
-import { fontState, initFontPicker } from './modules/studio-font.js';
+import { fontState, initFontPicker } from './modules/studio-font.js?v=bc568dee';
 
 /* استوديو تصميم النص/الصورة — يُحمَّل بعد catalog.js */
 /* ══════════════════════════════════════

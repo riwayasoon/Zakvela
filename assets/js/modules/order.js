@@ -1,9 +1,9 @@
 /* نظام الطلب: المعرف، الإرسال، حالات النجاح/الفشل/المهلة، وإعادة التعيين. */
-import { state } from './state.js';
-import { showToast } from './toast.js';
-import { zvSound } from './sound.js';
-import { startSubmitWater, stopSubmitWater } from './water.js';
-import { ORDER_API, SOFT_WAIT_MS, HARD_TIMEOUT_MS, waitForOrderSettlement } from './order-api.js';
+import { state } from './state.js?v=96355c04';
+import { showToast } from './toast.js?v=caf18516';
+import { zvSound } from './sound.js?v=b232102b';
+import { startSubmitWater, stopSubmitWater } from './water.js?v=e940d31f';
+import { ORDER_API, SOFT_WAIT_MS, HARD_TIMEOUT_MS, waitForOrderSettlement } from './order-api.js?v=3ce0b582';
 
 const ORDER_ID_KEY = 'zakvela_order_id_v1';
 

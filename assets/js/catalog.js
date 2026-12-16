@@ -1,13 +1,13 @@
-import { DZ_REGIONS, DELIVERY_PRICES } from './modules/data.js';
-import { zvSound } from './modules/sound.js';
-import { showToast, hideToast } from './modules/toast.js';
-import { BASE_PRICE, BASE_PRICE_OLD, getDiscountByQty, roundPrice } from './modules/pricing.js';
-import { state } from './modules/state.js';
-import { createSheet } from './modules/sheet.js';
-import './modules/price-longpress.js';
-import './modules/design-upload.js';
-import { createSlider, SIZES } from './modules/slider.js?v=5';
-import { createOrder } from './modules/order.js';
+import { DZ_REGIONS, DELIVERY_PRICES } from './modules/data.js?v=6f1bd7cb';
+import { zvSound } from './modules/sound.js?v=b232102b';
+import { showToast, hideToast } from './modules/toast.js?v=caf18516';
+import { BASE_PRICE, BASE_PRICE_OLD, getDiscountByQty, roundPrice } from './modules/pricing.js?v=b91b8b51';
+import { state } from './modules/state.js?v=96355c04';
+import { createSheet } from './modules/sheet.js?v=0c8f398c';
+import './modules/price-longpress.js?v=858aedb9';
+import './modules/design-upload.js?v=f1df5f30';
+import { createSlider, SIZES } from './modules/slider.js?v=3ba2162f';
+import { createOrder } from './modules/order.js?v=5a9b689c';
 
 window.showToast = showToast;
 window.zvSound = zvSound;

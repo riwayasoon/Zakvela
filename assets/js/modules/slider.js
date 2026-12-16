@@ -1,5 +1,5 @@
 /* سلايدر الألوان وكاروسيل المقاسات. */
-import { state } from './state.js';
+import { state } from './state.js?v=96355c04';
 
 export const COLORS = ['أبيض', 'أسود'];
 const DOTS = ['white', 'black'];

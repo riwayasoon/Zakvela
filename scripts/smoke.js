@@ -18,6 +18,7 @@ const pages = ['index.html', 'catalog.html', 'spin.html', 'Terms.html', 'Policy.
       beforeParse(w) {
         w.IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} };
         w.scrollTo = () => {};
+        w.matchMedia = q => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} });
       },
     });
     await new Promise(r => setTimeout(r, 2000));
