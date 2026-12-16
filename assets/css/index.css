@@ -960,3 +960,5 @@
       *,*::before,*::after{animation:none !important;transition:none !important}
       .reveal{opacity:1;transform:none}
     }
+
+.mark-svg{width:24px;height:24px;display:block}
