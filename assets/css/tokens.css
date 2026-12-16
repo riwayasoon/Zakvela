@@ -16,4 +16,32 @@
   --radius:24px;
   --shadow:0 20px 60px rgba(0,0,0,.5);
   --font:"Tajawal",system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  /* درجات أبيض شفافة متكررة (كانت مكتوبة يدوياً ~230 مرة) — القيم نفسها
+     حرفياً، فلا تغيير بصري؛ التسمية بنسبة العتمة */
+  --white-04:rgba(255,255,255,.04);
+  --white-05:rgba(255,255,255,.05);
+  --white-06:rgba(255,255,255,.06);
+  --white-08:rgba(255,255,255,.08);
+  --white-10:rgba(255,255,255,.10);
+  --white-12:rgba(255,255,255,.12);
+  --white-16:rgba(255,255,255,.16);
+  --white-18:rgba(255,255,255,.18);
+  --white-55:rgba(255,255,255,.55);
+}
+/* إخفاء ابتدائي بلا أنماط مضمّنة (CSP بلا unsafe-inline): JS يُظهر بقيمة
+   display صريحة عبر CSSOM فتتجاوز هذا الصنف، ويخفي بـ'none'.
+   الصنف مكرر لرفع التخصصية فوق قواعد display أحادية الصنف في ملفات
+   الصفحة اللاحقة (.form-group/.tdz-status…) بلا !important يكسر CSSOM. */
+.u-hidden.u-hidden{display:none}
+[hidden]{display:none !important}
+.visually-hidden{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+/* شريط علوي مشترك index/catalog (كان مكرراً حرفياً)؛ spin يعيد تعريفه
+   في ملفه لأنه ثابت الموضع، فيتجاوز هذا بتتابع التحميل. */
+.topbar{position:sticky;top:0;z-index:50;backdrop-filter:blur(18px);background:rgba(5,5,5,.55);border-bottom:1px solid var(--white-06)}
+/* تركيز لوحة مفاتيح مرئي في كل الصفحات؛ الحقول مستثناة لأن لها حدّ
+   تركيز خاصاً (:focus) ولا نريد إطاراً مزدوجاً عند النقر فيها */
+a:focus-visible,button:focus-visible,[tabindex]:focus-visible{outline:2px solid rgba(255,255,255,.85);outline-offset:3px}
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto !important}
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
 }

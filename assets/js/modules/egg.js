@@ -1,6 +1,6 @@
 /* البيضة المخفية: ضغطة مطولة على علامة ZV. تُحمَّل كسولاً عند أول تفاعل
    مع العلامة (انظر catalog.js) فلا تثقل التحميل الأول. */
-import { CatalogEvents, onCatalogEvent } from './events.js?v=65af0e83';
+import { CatalogEvents, onCatalogEvent } from './events.js?v=e868ce64';
 
 const $ = id => document.getElementById(id);
 

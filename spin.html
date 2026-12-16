@@ -2,9 +2,9 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8"/>
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data: blob:; img-src 'self' data: blob:; connect-src 'self' https://botzakvela.zakvela.workers.dev; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data: blob:; img-src 'self' data: blob:; connect-src 'self' https://botzakvela.zakvela.workers.dev; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>ZAKVELA | 360° View</title>
 <meta name="description" content="عرض 360 درجة لتيشيرت ZAKVELA من قماش التويل: اسحب للدوران واستعرض القطعة من كل الزوايا.">
 <meta property="og:type" content="website">
@@ -13,14 +13,19 @@
 <meta property="og:title" content="ZAKVELA | 360° View">
 <meta property="og:description" content="عرض 360 درجة لتيشيرت ZAKVELA من قماش التويل: اسحب للدوران واستعرض القطعة من كل الزوايا.">
 <meta property="og:url" content="https://zakvela.shopping/spin.html">
+<link rel="canonical" href="https://zakvela.shopping/spin.html">
+<meta name="theme-color" content="#050505">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="ZAKVELA | 360° View">
+<meta name="twitter:description" content="عرض 360 درجة لتيشيرت ZAKVELA من قماش التويل: اسحب للدوران واستعرض القطعة من كل الزوايا.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800;900&display=swap" rel="stylesheet">
 <link rel="icon" href="assets/img/favicon.png">
 <link rel="apple-touch-icon" href="assets/img/favicon.png">
-  <link rel="stylesheet" href="assets/css/tokens.css?v=86096450">
-<link rel="stylesheet" href="assets/css/spin.css?v=f8b33b93">
-<meta property="og:image" content="https://zakvela.shopping/assets/img/logo.webp">
+  <link rel="stylesheet" href="assets/css/tokens.css?v=129a0bbb">
+<link rel="stylesheet" href="assets/css/spin.css?v=f03dcd9f">
+<meta property="og:image" content="https://zakvela.shopping/assets/img/favicon.png">
 </head>
 <body>
 
@@ -40,6 +45,7 @@
   <a class="back-btn" href="index.html">← رجوع</a>
 </header>
 
+<h1 class="visually-hidden">ZAKVELA — عرض 360 درجة</h1>
 <div class="stage">
 
   <!-- VIEWER -->
@@ -72,9 +78,9 @@
 
       <!-- zoom controls -->
       <div class="zoom-bar">
-        <div class="zoom-btn" data-action="zoom-in" title="تكبير">+</div>
-        <div class="zoom-btn" data-action="zoom-out" title="تصغير">−</div>
-        <div class="zoom-btn" data-action="zoom-reset" title="إعادة" style="font-size:.6rem;letter-spacing:.02em">FIT</div>
+        <div class="zoom-btn" data-action="zoom-in" title="تكبير" role="button" tabindex="0" aria-label="تكبير">+</div>
+        <div class="zoom-btn" data-action="zoom-out" title="تصغير" role="button" tabindex="0" aria-label="تصغير">−</div>
+        <div class="zoom-btn zoom-btn-fit" data-action="zoom-reset" title="إعادة" role="button" tabindex="0" aria-label="إعادة الحجم">FIT</div>
       </div>
     </div>
   </div>
@@ -83,8 +89,8 @@
   <div class="controls">
 
     <div class="color-row">
-      <div class="cdot cdot-white active" data-action="color-white" title="أبيض"></div>
-      <div class="cdot cdot-black"        data-action="color-black" title="أسود"></div>
+      <div class="cdot cdot-white active" data-action="color-white" title="أبيض" role="button" tabindex="0" aria-label="اللون الأبيض" aria-pressed="true"></div>
+      <div class="cdot cdot-black"        data-action="color-black" title="أسود" role="button" tabindex="0" aria-label="اللون الأسود" aria-pressed="false"></div>
     </div>
 
     <div class="info-bar">
@@ -104,7 +110,7 @@
       </div>
     </div>
 
-    <div class="scrub-wrap" id="scrubWrap">
+    <div class="scrub-wrap" id="scrubWrap" role="slider" tabindex="0" aria-label="زاوية الدوران" aria-valuemin="0" aria-valuemax="360" aria-valuenow="0">
       <div class="scrub-fill" id="scrubFill"></div>
       <div class="scrub-thumb" id="scrubThumb">‹ ›</div>
       <div class="scrub-label" id="scrubLabel">اسحب للدوران 360°</div>
@@ -118,6 +124,6 @@
   <span id="autoTxt">دوران تلقائي</span>
 </button>
 
-<script src="assets/js/spin.js?v=5515f4c5"></script>
+<script src="assets/js/spin.js?v=65411936"></script>
 </body>
 </html>

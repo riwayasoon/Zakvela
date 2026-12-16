@@ -1,18 +1,16 @@
 /* تسعير تخصيص الاستوديو: حسابات نقية بلا DOM.
    النص بسعر حسب حجم الخط الفعلي، والصورة بسعر حسب نسبة التكبير. */
 
-// نظام تسعير النص (يُستخدم إن تعذّر قياس المساحة الحقيقية)
-const FONT_SIZE_PRICE_TIERS = [
-  { minPx: 10, maxPx: 18, price: 1800, label: 'نص صغير' },
-  { minPx: 20, maxPx: 40, price: 2000, label: 'نص كبير' },
+// نظام تسعير النص: شرائح متصلة بلا فجوات — كل حجم فعّال له شريحة واحدة
+// (≤18 صغير، >18 كبير؛ ما فوق الحد الأقصى للخط يبقى «كبير» لا أغلى).
+export const FONT_SIZE_PRICE_TIERS = [
+  { maxPx: 18, price: 1800, label: 'نص صغير' },
+  { maxPx: Infinity, price: 2000, label: 'نص كبير' },
 ];
 
 export function getTextPriceInfo(px, widthMultiplier) {
-  const eff = Math.round(px * widthMultiplier);
-  for (const tier of FONT_SIZE_PRICE_TIERS) {
-    if (eff >= tier.minPx && eff <= tier.maxPx) return tier;
-  }
-  return FONT_SIZE_PRICE_TIERS[FONT_SIZE_PRICE_TIERS.length - 1];
+  const eff = Math.round((Number(px) || 0) * (Number(widthMultiplier) || 1));
+  return FONT_SIZE_PRICE_TIERS.find(tier => eff <= tier.maxPx);
 }
 
 // تسعير الصورة: سعر ثابت حسب نسبة التكبير (10%–45% = صغير، 50%–100% = كبير)

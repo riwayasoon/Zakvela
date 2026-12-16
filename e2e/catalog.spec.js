@@ -304,3 +304,219 @@ test('pages carry meta description and Open Graph', async ({ page }) => {
     await expect(page.locator('link[href^="assets/css/tokens.css"]')).toHaveCount(1);
   }
 });
+
+/* ── عقود منطق الواجهة (إصلاحات التدقيق) ── */
+
+async function fillValidOrder(page) {
+  await page.fill('#fName', 'Test User');
+  await page.fill('#fPhone', '0550123456');
+  await selectWilayaAndRegion(page);
+}
+
+test('Algiers is home-only: desk hidden, 450 shown, total includes delivery', async ({ page }) => {
+  await page.goto('/catalog.html');
+  await selectWilayaAndRegion(page);
+  await expect(page.locator('#deliveryAmountHome')).toHaveText('450');
+  await expect(page.locator('.desk-col')).toBeHidden();
+  await expect(page.locator('.home-col')).toHaveClass(/selected/);
+  await expect(page.locator('#priceTotalLine')).toContainText('المجموع شامل التوصيل');
+  await expect(page.locator('#priceTotalLine')).toContainText('2.850');
+});
+
+test('successful payload carries items, designed pieces and expected grand total', async ({ page }) => {
+  const payloads = await mockOrderApi(page, {
+    statusBody: { success: true, status: 'success', pricing: { subtotal: 2400, deliveryPrice: 450, grandTotal: 2850 } },
+  });
+  await page.goto('/catalog.html');
+  await fillValidOrder(page);
+  await page.click('.submit-btn');
+  await expect(page.locator('#successMsg')).toHaveClass(/show/, { timeout: 15_000 });
+  await expect(page.locator('#successDetail')).toContainText('2.850');
+  expect(payloads[0].items).toEqual([]);
+  expect(payloads[0].deliveryMode).toBe('home');
+  expect(payloads[0].deliveryPrice).toBe(450);
+  expect(payloads[0].expectedGrandTotal).toBe(2850);
+  expect(payloads[0].wilaya).toBe('16 - الجزائر');
+  expect(payloads[0].region).toBeTruthy();
+});
+
+test('failed order (502 body) is explicit and retry uses a new orderId', async ({ page }) => {
+  const payloads = [];
+  let posts = 0;
+  await page.route('https://botzakvela.zakvela.workers.dev/**', async route => {
+    const url = route.request().url();
+    if (url.includes('/order/status/')) {
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, status: 'success', pricing: { grandTotal: 2850 } }) });
+    }
+    payloads.push(JSON.parse(route.request().postData() || '{}'));
+    posts++;
+    if (posts === 1) {
+      return route.fulfill({ status: 502, contentType: 'application/json', body: JSON.stringify({ success: false, status: 'failed', error: 'TELEGRAM_SEND_FAILED' }) });
+    }
+    return route.fulfill({ status: 202, contentType: 'application/json', body: JSON.stringify({ success: false, status: 'processing', error: 'ORDER_PROCESSING' }) });
+  });
+  await page.goto('/catalog.html');
+  await fillValidOrder(page);
+  await page.click('.submit-btn');
+  await expect(page.locator('#toastTtl')).toHaveText('لم يُستلم الطلب', { timeout: 10_000 });
+  await expect(page.locator('#toastSub')).toContainText('لم يُستلم الطلب');
+  await expect(page.locator('#successMsg')).not.toHaveClass(/show/);
+  await page.click('.submit-btn');
+  await expect(page.locator('#successMsg')).toHaveClass(/show/, { timeout: 15_000 });
+  expect(payloads).toHaveLength(2);
+  expect(payloads[1].orderId).not.toBe(payloads[0].orderId);
+});
+
+test('duplicate success is reported as already received with server total', async ({ page }) => {
+  await page.route('https://botzakvela.zakvela.workers.dev/**', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ success: true, status: 'success', duplicate: true, pricing: { grandTotal: 2850 } }),
+  }));
+  await page.goto('/catalog.html');
+  await fillValidOrder(page);
+  await page.click('.submit-btn');
+  await expect(page.locator('#successMsg')).toHaveClass(/show/, { timeout: 10_000 });
+  await expect(page.locator('#successDetail')).toContainText('2.850');
+  await expect(page.locator('#toastSub')).toContainText('مستلم من قبل');
+});
+
+test('server pricing mismatch is surfaced, server total wins', async ({ page }) => {
+  await page.route('https://botzakvela.zakvela.workers.dev/**', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ success: true, status: 'success', pricing: { grandTotal: 9999 } }),
+  }));
+  await page.goto('/catalog.html');
+  await fillValidOrder(page);
+  await page.click('.submit-btn');
+  await expect(page.locator('#successMsg')).toHaveClass(/show/, { timeout: 10_000 });
+  await expect(page.locator('#successDetail')).toContainText('9.999');
+  await expect(page.locator('#toastTtl')).toHaveText('تنبيه سعري');
+});
+
+test('Arabic message per error code and field, no raw codes', async ({ page }) => {
+  await page.route('https://botzakvela.zakvela.workers.dev/**', route => route.fulfill({
+    status: 400, contentType: 'application/json',
+    body: JSON.stringify({ success: false, error: 'INVALID_FIELDS', fields: ['deliveryMode', 'items', 'designSurcharge'] }),
+  }));
+  await page.goto('/catalog.html');
+  await fillValidOrder(page);
+  await page.click('.submit-btn');
+  await expect(page.locator('#toastSub')).toContainText('طريقة التوصيل', { timeout: 10_000 });
+  await expect(page.locator('#toastSub')).toContainText('القطع الإضافية');
+  await expect(page.locator('#toastSub')).not.toContainText('INVALID');
+});
+
+test('pending order resumes on load; failed pending rotates id', async ({ page }) => {
+  const payloads = [];
+  await page.addInitScript(() => {
+    localStorage.setItem('zakvela_pending_order_v1', JSON.stringify({ orderId: 'pending-failed-1', at: Date.now() }));
+  });
+  await page.route('https://botzakvela.zakvela.workers.dev/**', async route => {
+    const url = route.request().url();
+    if (url.includes('/order/status/')) {
+      return route.fulfill({ status: 502, contentType: 'application/json', body: JSON.stringify({ success: false, status: 'failed', error: 'TELEGRAM_SEND_FAILED' }) });
+    }
+    payloads.push(JSON.parse(route.request().postData() || '{}'));
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, status: 'success', pricing: { grandTotal: 2850 } }) });
+  });
+  await page.goto('/catalog.html');
+  await expect(page.locator('#toastTtl')).toHaveText('لم يُستلم الطلب', { timeout: 10_000 });
+  await fillValidOrder(page);
+  await page.click('.submit-btn');
+  await expect(page.locator('#successMsg')).toHaveClass(/show/, { timeout: 10_000 });
+  expect(payloads[0].orderId).not.toBe('pending-failed-1');
+});
+
+test('design surcharge applies only to designed pieces and reprices on toggle', async ({ page }) => {
+  await page.goto('/catalog.html');
+  await page.locator('.qty-btn', { hasText: '+' }).click();
+  await page.locator('.qty-btn', { hasText: '+' }).click();
+  await expect(page.locator('#qtyNum')).toHaveText('3');
+  await page.fill('#tdzTextInput', 'ZAKVELA');
+  // 3×2200 + 2000 (قطعة مصممة واحدة) = 8600 دون توصيل
+  await expect(page.locator('#priceTotalLine')).toContainText('8.600', { timeout: 5_000 });
+  await page.locator('.mi-design-switch').first().click();
+  await expect(page.locator('#priceTotalLine')).toContainText('10.600', { timeout: 5_000 });
+  await page.locator('.mi-design-switch').nth(1).click();
+  await expect(page.locator('#priceTotalLine')).toContainText('12.600', { timeout: 5_000 });
+  await page.locator('.mi-design-switch').first().click();
+  await expect(page.locator('#priceTotalLine')).toContainText('10.600', { timeout: 5_000 });
+});
+
+test('studio upload layer activates via explicit event, then deletes cleanly', async ({ page }) => {
+  await page.goto('/catalog.html');
+  const base64 = await page.evaluate(() => {
+    const c = document.createElement('canvas');
+    c.width = 1200; c.height = 1200;
+    const x = c.getContext('2d');
+    for (let i = 0; i < 24; i++) for (let j = 0; j < 24; j++) {
+      x.fillStyle = (i + j) % 2 ? '#111' : '#fff';
+      x.fillRect(i * 50, j * 50, 50, 50);
+    }
+    x.fillStyle = '#e00'; x.font = 'bold 160px sans-serif';
+    x.fillText('ZAKVELA', 120, 640);
+    return c.toDataURL('image/png').split(',')[1];
+  });
+  await page.setInputFiles('#designFileInput', {
+    name: 'design.png', mimeType: 'image/png', buffer: Buffer.from(base64, 'base64'),
+  });
+  await expect(page.locator('#tdzDesignToggleWrap')).toBeVisible({ timeout: 10_000 });
+  await page.evaluate(() => document.getElementById('tdzDesignToggleSwitch').click());
+  await expect(page.locator('#tdzImageLayer')).toBeVisible();
+  await expect(page.locator('#priceDesignLine')).toContainText('صورة', { timeout: 5_000 });
+  await page.evaluate(() => document.getElementById('designRemoveBtn').click());
+  await expect(page.locator('#tdzDesignToggleWrap')).toBeHidden();
+  await expect(page.locator('#tdzImageLayer')).toBeHidden();
+  await expect(page.locator('#priceDesignLine')).toBeHidden();
+});
+
+test('studio text pricing tiers are contiguous at boundaries', async ({ page }) => {
+  await page.goto('/catalog.html');
+  const prices = await page.evaluate(async () => {
+    const m = await import('/assets/js/modules/studio-pricing.js');
+    return [2, 8, 18, 19, 20, 40, 42, 100].map(px => m.getTextPriceInfo(px, 1).price);
+  });
+  expect(prices).toEqual([1800, 1800, 1800, 2000, 2000, 2000, 2000, 2000]);
+  await expect(page.locator('#tdzSizeNum')).toHaveText('40');
+});
+
+test('quantity cap is the unified 10 and form limits/labels are wired', async ({ page }) => {
+  await page.goto('/catalog.html');
+  for (let i = 0; i < 12; i++) await page.locator('.qty-btn', { hasText: '+' }).click();
+  await expect(page.locator('#qtyNum')).toHaveText('10');
+  await expect(page.locator('#fName')).toHaveAttribute('maxlength', '80');
+  await expect(page.locator('#fName')).toHaveAttribute('autocomplete', 'name');
+  await expect(page.locator('#fPhone')).toHaveAttribute('inputmode', 'tel');
+  await expect(page.locator('#fNotes')).toHaveAttribute('maxlength', '500');
+  await expect(page.locator('label[for="fName"]')).toHaveCount(1);
+  await expect(page.locator('label[for="fPhone"]')).toHaveCount(1);
+});
+
+test('spin link hidden on home (reversible), page kept', async ({ page }) => {
+  await page.goto('/index.html');
+  await expect(page.locator('a[href="spin.html"]')).toBeHidden();
+  const res = await page.request.get('/spin.html');
+  expect(res.ok()).toBe(true);
+});
+
+test('new order resets design text and surcharge', async ({ page }) => {
+  await mockOrderApi(page, {
+    statusBody: { success: true, status: 'success', pricing: { grandTotal: 4850 } },
+  });
+  await page.goto('/catalog.html');
+  await page.fill('#tdzTextInput', 'ZAKVELA');
+  await page.waitForTimeout(500);
+  await page.evaluate(() => document.getElementById('tdzSaveBtn').click());
+  await page.waitForFunction(() => document.getElementById('fTextDesignImage').value.startsWith('data:image/'), null, { timeout: 10_000 });
+  await fillValidOrder(page);
+  await page.click('.submit-btn');
+  await expect(page.locator('#successMsg')).toHaveClass(/show/, { timeout: 15_000 });
+  await page.click('.reset-btn');
+  await expect(page.locator('#tdzTextInput')).toHaveValue('');
+  await expect(page.locator('#priceDesignLine')).toBeHidden();
+  const cleared = await page.evaluate(() => ({
+    design: document.getElementById('fDesignImage').value,
+    text: document.getElementById('fTextDesignImage').value,
+  }));
+  expect(cleared).toEqual({ design: '', text: '' });
+});

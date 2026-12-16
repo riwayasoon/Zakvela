@@ -1,6 +1,6 @@
 /* سلايدر الألوان وكاروسيل المقاسات. */
-import { state } from './state.js?v=96355c04';
-import { CatalogEvents, emitCatalogEvent } from './events.js?v=65af0e83';
+import { state } from './state.js?v=9f42800c';
+import { CatalogEvents, emitCatalogEvent } from './events.js?v=e868ce64';
 
 export const COLORS = ['أبيض', 'أسود'];
 const DOTS = ['white', 'black'];

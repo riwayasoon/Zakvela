@@ -11,6 +11,15 @@ export const CatalogEvents = Object.freeze({
   COLOR_CHANGED: 'catalog:color-changed',
   // { amount: number, breakdown: { text, image } } — رسوم تخصيص التصميم
   DESIGN_SURCHARGE: 'catalog:design-surcharge',
+  // { hasImage: boolean } — قُبل رفع صورة التصميم أو حُذف (حدث صريح؛
+  // كتابة خاصية value لا تغيّر سمتها فلا يراها MutationObserver)
+  DESIGN_UPLOAD_CHANGED: 'catalog:design-upload-changed',
+  // { designedPieces: number } — عدد القطع الحاملة للتصميم («نفس التصميم»)
+  ITEMS_DESIGN_CHANGED: 'catalog:items-design-changed',
+  // { deliveryPrice: number|null } — سعر التوصيل المختار حالياً
+  DELIVERY_PRICE_CHANGED: 'catalog:delivery-price-changed',
+  // {} — «طلب جديد»: مسح التصميم/الرسم/الرفع حتى لا يرثه الطلب التالي
+  ORDER_RESET: 'catalog:order-reset',
   // {} — طلب إغلاق البيضة (Escape من ورقة الاختيار أو زر الإغلاق)
   EGG_CLOSE_REQUEST: 'catalog:egg-close-request',
 });
@@ -20,6 +29,9 @@ const KNOWN_EVENTS = new Set(Object.values(CatalogEvents));
 const REPLAY_EVENTS = new Set([
   CatalogEvents.COLOR_CHANGED,
   CatalogEvents.DESIGN_SURCHARGE,
+  CatalogEvents.DESIGN_UPLOAD_CHANGED,
+  CatalogEvents.ITEMS_DESIGN_CHANGED,
+  CatalogEvents.DELIVERY_PRICE_CHANGED,
 ]);
 
 const listeners = new Map();
@@ -54,12 +66,14 @@ export function emitCatalogEvent(event, detail = {}) {
 
 /* ── واجهة الاستوديو ──
    العقد: { designStatus(): {needsSave, isSaved},
-            getTextDesignImage(force?): Promise<string|null>,
-            exportDesignPNG(): Promise<string> } */
+            getTextDesignImage(force?): Promise<string|null> (يرمي عند فشل
+              التصدير إن وُجد محتوى؛ null تعني لا محتوى فقط),
+            exportDesignPNG(): Promise<string>,
+            resetDesign(): void } */
 let studioApi = null;
 
 export function registerStudio(api) {
-  const required = ['designStatus', 'getTextDesignImage', 'exportDesignPNG'];
+  const required = ['designStatus', 'getTextDesignImage', 'exportDesignPNG', 'resetDesign'];
   for (const name of required) {
     if (!api || typeof api[name] !== 'function') {
       throw new Error(`STUDIO_API_MISSING_METHOD: ${name}`);

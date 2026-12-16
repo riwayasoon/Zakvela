@@ -1,5 +1,8 @@
-/* رفع التصميم وتحليل جودة الصورة. */
+/* رفع التصميم وتحليل جودة الصورة.
+   قبول/حذف الرفع يُعلَن بحدث صريح (DESIGN_UPLOAD_CHANGED) لا بمراقبة سمة:
+   كتابة خاصية value لا تغيّر السمة، فكانت طبقة الاستوديو لا تُفعَّل أبداً. */
 import { showToast } from './toast.js?v=473e0489';
+import { CatalogEvents, emitCatalogEvent, onCatalogEvent } from './events.js?v=e868ce64';
 (() => {
   const dz        = document.getElementById('designDropzone');
   const fileInput = document.getElementById('designFileInput');
@@ -19,6 +22,10 @@ import { showToast } from './toast.js?v=473e0489';
   const EDGE_DENSITY_MIN = 0.012;
   const ANALYSIS_SAMPLE  = 480;
   const OUTPUT_MAX_DIM   = 1600;
+  // سقفا حجم: الأصلي قبل فك الترميز (ذاكرة)، والمخرج المضغوط قبل الإرسال.
+  // 1.5MB عند 1600px بجودة WebP عالية تحفظ حدة الطباعة وتخفف عبء الخادم.
+  const MAX_INPUT_BYTES  = 15 * 1024 * 1024;
+  const MAX_OUTPUT_BYTES = 1.5 * 1024 * 1024;
 
   const metricEls = {
     res:    metricsWrap.querySelector('[data-metric="res"]'),
@@ -81,10 +88,16 @@ import { showToast } from './toast.js?v=473e0489';
 
   function resetDropzone() {
   dz.classList.remove('accepted', 'analyzing', 'drag-over');
-  previewImg.src = '';
+  previewImg.removeAttribute('src');
   hiddenData.value = '';
   resetMetrics();
+  emitCatalogEvent(CatalogEvents.DESIGN_UPLOAD_CHANGED, { hasImage: false });
 }
+
+  // «طلب جديد» يمسح الرفع حتى لا يرثه الطلب التالي
+  onCatalogEvent(CatalogEvents.ORDER_RESET, () => {
+    if (hiddenData.value || dz.classList.contains('accepted')) resetDropzone();
+  });
   function shakeReject(message) {
     dz.classList.remove('analyzing');
     dz.classList.add('shake');
@@ -95,6 +108,10 @@ import { showToast } from './toast.js?v=473e0489';
   async function handleFile(file) {
     if (!file.type || !file.type.startsWith('image/')) {
       shakeReject('الملف المختار ليس صورة صالحة.');
+      return;
+    }
+    if (file.size > MAX_INPUT_BYTES) {
+      shakeReject(`حجم الصورة كبير جداً (${(file.size / 1048576).toFixed(1)}MB). الحد الأقصى 15MB — صغّر الصورة أو اضغطها ثم أعد الرفع.`);
       return;
     }
 
@@ -156,8 +173,13 @@ import { showToast } from './toast.js?v=473e0489';
         await wait(200);
 
         const outDataUrl = buildOutputDataUrl(img, OUTPUT_MAX_DIM);
+        if (!outDataUrl) {
+          shakeReject('الصورة كبيرة جداً حتى بعد الضغط. جرّب صورة أصغر حجماً مع بقاء جودتها عالية.');
+          return;
+        }
 previewImg.src = outDataUrl;
 hiddenData.value = outDataUrl;
+emitCatalogEvent(CatalogEvents.DESIGN_UPLOAD_CHANGED, { hasImage: true });
 
 dz.classList.remove('analyzing');
 dz.classList.add('accepted');
@@ -236,15 +258,36 @@ dz.classList.add('accepted');
     return total ? edgeCount / total : 0;
   }
 
+  function dataUrlBytes(dataUrl) {
+    const b64 = dataUrl.slice(dataUrl.indexOf(',') + 1);
+    return Math.floor(b64.length * 3 / 4);
+  }
+
+  /* ضغط يحفظ الشفافية والجودة: WebP عالي الجودة أولاً (أصغر بكثير من PNG
+     عند نفس الحدة)، ثم تخفيض جودة/أبعاد تدريجياً حتى سقف الحجم — ولا
+     ننزل تحت حد الدقة الأدنى المقبول للطباعة. null = تعذّر ضمن السقف. */
   function buildOutputDataUrl(img, maxDim) {
-    const ratio = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
-    const w = Math.max(1, Math.round(img.naturalWidth * ratio));
-    const h = Math.max(1, Math.round(img.naturalHeight * ratio));
-    const canvas = document.createElement('canvas');
-    canvas.width = w; canvas.height = h;
-    const ctx = canvas.getContext('2d');
-    ctx.drawImage(img, 0, 0, w, h);
-    return canvas.toDataURL('image/png');
+    let dim = maxDim;
+    while (dim >= MIN_SHORT_SIDE) {
+      const ratio = Math.min(1, dim / Math.max(img.naturalWidth, img.naturalHeight));
+      const w = Math.max(1, Math.round(img.naturalWidth * ratio));
+      const h = Math.max(1, Math.round(img.naturalHeight * ratio));
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, 0, 0, w, h);
+      for (const quality of [0.92, 0.85, 0.78]) {
+        const webp = canvas.toDataURL('image/webp', quality);
+        // متصفح لا يدعم ترميز WebP يرجع PNG صامتاً — نتحقق من النوع فعلياً
+        if (webp.startsWith('data:image/webp') && dataUrlBytes(webp) <= MAX_OUTPUT_BYTES) return webp;
+      }
+      const png = canvas.toDataURL('image/png');
+      if (dataUrlBytes(png) <= MAX_OUTPUT_BYTES) return png;
+      dim = Math.round(dim * 0.8);
+    }
+    return null;
   }
 
   resetMetrics();

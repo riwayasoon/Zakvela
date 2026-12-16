@@ -1,5 +1,5 @@
 /* ورقة الاختيار السفلية (ولاية/بلدية وأي قائمة مستقبلية). */
-import { CatalogEvents, emitCatalogEvent } from './events.js?v=65af0e83';
+import { CatalogEvents, emitCatalogEvent } from './events.js?v=e868ce64';
 const $ = id => document.getElementById(id);
 
 export function createSheet() {
@@ -8,6 +8,8 @@ export function createSheet() {
   ══════════════════════════════════════ */
   let sheetOpen = false;
   let sheetOnSelect = null;
+  let currentItems = [];
+  let currentSelected = null;
 
   const overlay = $('luxSheetOverlay');
   const sheetTitleEl = $('luxSheetTitle');
@@ -23,9 +25,10 @@ export function createSheet() {
     sheetOpen = true;
     document.body.style.overflow = 'hidden';
     setTimeout(() => sheetSearch.focus(), 400);
-    // Store items for search
-    overlay._items    = items;
-    overlay._selected = selectedValue;
+    // عناصر البحث/المختار حالة داخلية تُقرأ بالواجهة العامة أسفله،
+    // لا خصائص خاصة على عنصر DOM يقرأها المستدعي (كسر تغليف سابق)
+    currentItems = items;
+    currentSelected = selectedValue;
   }
 
   function closeSheet() {
@@ -61,7 +64,7 @@ export function createSheet() {
         // Update selected in list
         sheetList.querySelectorAll('.lux-sheet-item').forEach(r => r.classList.remove('selected'));
         row.classList.add('selected');
-        overlay._selected = item;
+        currentSelected = item;
         if (sheetOnSelect) sheetOnSelect(item);
         setTimeout(closeSheet, 180);
       });
@@ -90,5 +93,9 @@ export function createSheet() {
   return {
     openSheet, closeSheet, renderSheetItems, overlay, sheetSearch,
     get isOpen() { return sheetOpen; },
+    // إعادة رسم بقائمة البحث الحالية — المستدعي لا يعرف تفاصيل التخزين
+    refreshItems(filterText = '') {
+      renderSheetItems(currentItems, currentSelected, filterText);
+    },
   };
 }

@@ -1,6 +1,7 @@
 /* منتقي القطع الإضافية: لون ومقاس و«نفس التصميم» لكل قطعة فوق الأولى. */
-import { state } from './state.js?v=96355c04';
-import { SIZES } from './slider.js?v=08bda497';
+import { state } from './state.js?v=9f42800c';
+import { SIZES } from './slider.js?v=f4a3a185';
+import { CatalogEvents, emitCatalogEvent } from './events.js?v=e868ce64';
 
 const $ = id => document.getElementById(id);
 
@@ -8,6 +9,13 @@ export function createMultiPicker() {
 /* ── MULTI-ITEM PICKER ── */
 const ALL_SIZES = SIZES;
 let itemSpecs = [];
+
+/* إعادة التسعير عند تبديل «نفس التصميم»: الرسم على القطع المصممة فقط */
+function emitDesignedPieces() {
+  emitCatalogEvent(CatalogEvents.ITEMS_DESIGN_CHANGED, {
+    designedPieces: 1 + itemSpecs.filter(spec => spec.applyDesign).length,
+  });
+}
 
 function previewText(spec) {
   return `${spec.color === 'white' ? 'أبيض' : 'أسود'} · ${spec.size}`;
@@ -123,15 +131,23 @@ function createPickerCard(spec, index) {
 designToggle.className = 'mi-design-toggle';
 designToggle.innerHTML = `
   <label class="mi-design-lbl">
-    <div class="mi-design-switch ${spec.applyDesign ? 'on' : ''}" data-idx="${index}">
+    <div class="mi-design-switch ${spec.applyDesign ? 'on' : ''}" data-idx="${index}" role="switch" aria-checked="${spec.applyDesign ? 'true' : 'false'}" aria-label="نفس التصميم للقطعة ${index + 2}" tabindex="0">
       <div class="mi-design-knob"></div>
     </div>
     <span>نفس التصميم</span>
   </label>`;
-designToggle.querySelector('.mi-design-switch').onclick = function() {
-  itemSpecs[this.dataset.idx].applyDesign = !itemSpecs[this.dataset.idx].applyDesign;
-  this.classList.toggle('on', itemSpecs[this.dataset.idx].applyDesign);
-};
+const designSwitch = designToggle.querySelector('.mi-design-switch');
+function toggleDesign() {
+  const spec = itemSpecs[designSwitch.dataset.idx];
+  spec.applyDesign = !spec.applyDesign;
+  designSwitch.classList.toggle('on', spec.applyDesign);
+  designSwitch.setAttribute('aria-checked', spec.applyDesign ? 'true' : 'false');
+  emitDesignedPieces();
+}
+designSwitch.onclick = toggleDesign;
+designSwitch.addEventListener('keydown', e => {
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleDesign(); }
+});
 const topRow = document.createElement('div');
 topRow.style.cssText = 'display:flex;align-items:center;gap:14px;width:100%';
 topRow.append(num, colors, sep, sizes, preview);
@@ -153,13 +169,14 @@ function buildPicker(qty) {
     wrap.style.display = 'none';
     itemSpecs = [];
     picker.innerHTML = '';
+    emitDesignedPieces();
     return;
   }
 
   const prevSpecs = itemSpecs.slice();
   itemSpecs = [];
 
-  wrap.style.display = '';
+  wrap.style.display = 'flex'; // .form-group عمودي؛ صريح ليتجاوز .u-hidden
   picker.innerHTML = '';
 
   const fragment = document.createDocumentFragment();
@@ -176,6 +193,7 @@ function buildPicker(qty) {
   }
 
   picker.appendChild(fragment);
+  emitDesignedPieces();
 }
 
   return { buildPicker, getItemSpecs: () => itemSpecs };

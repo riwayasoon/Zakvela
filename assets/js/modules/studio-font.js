@@ -82,6 +82,8 @@ export function initFontPicker({ textEl, markUnsaved, recalcDesignSurcharge }) {
     
 
       applyFontToStage(familyName);
+      // widthMultiplier تغيّر: الحجم الفعّال والسعر يُعاد حسابهما فوراً
+      recalcDesignSurcharge();
       showToast('تم تحميل الخط بنجاح.', 'خط مخصص', 'ok');
     } catch {
       fontDropzone.classList.add('shake');
@@ -133,4 +135,16 @@ export function initFontPicker({ textEl, markUnsaved, recalcDesignSurcharge }) {
     applyFontToStage('Tajawal');
     recalcDesignSurcharge();
   });
+
+  /* إعادة تعيين كاملة لـ«طلب جديد»: لا خط مخصص يرثه الطلب التالي */
+  function resetFont() {
+    fontState.custom = null;
+    fontState.widthMultiplier = 1.0;
+    if (fontAccepted) fontAccepted.style.display = 'none';
+    if (fontDzInner) fontDzInner.style.display = '';
+    fontState.active = 'Tajawal';
+    if (textEl) textEl.style.fontFamily = '"Tajawal", system-ui, sans-serif';
+  }
+
+  return { resetFont };
 }

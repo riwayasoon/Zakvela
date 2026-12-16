@@ -1,5 +1,5 @@
 /* عدسة تكبير الاستوديو: تظهر عند نص/صورة صغيرين جداً على المسرح. */
-import { fontState } from './studio-font.js?v=4274e2df';
+import { fontState } from './studio-font.js?v=f2a91487';
 
 export function createZoomLens({ stage, textLayer, imageLayer, imageLayerImg, getState }) {
 /* ── ZOOM LENS ── */

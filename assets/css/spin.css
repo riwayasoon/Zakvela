@@ -3,7 +3,7 @@
 ══════════════════════════════════════ */
 /* تجاوزات صفحة 360 فوق tokens.css المشتركة */
 :root{
-  --line:rgba(255,255,255,.08);
+  --line:var(--white-08);
   --shadow:0 24px 70px rgba(0,0,0,.6);
 }
 
@@ -47,7 +47,7 @@ body{
 .amb-bot{
   width:500px;height:300px;
   bottom:-140px;left:50%;transform:translateX(-50%);
-  background:radial-gradient(circle,rgba(255,255,255,.06),transparent 70%);
+  background:radial-gradient(circle,var(--white-06),transparent 70%);
   opacity:.7;
 }
 
@@ -82,7 +82,7 @@ body{
   font-size:.78rem;color:var(--muted);
   transition:.2s ease;
 }
-.back-btn:hover{color:var(--text);border-color:rgba(255,255,255,.55);background:rgba(255,255,255,.07)}
+.back-btn:hover{color:var(--text);border-color:var(--white-55);background:rgba(255,255,255,.07)}
 
 /* ══════════════════════════════════════
    STAGE
@@ -114,11 +114,11 @@ body{
   border-radius:24px;
   overflow:hidden;
   background:
-    radial-gradient(circle at 50% 10%,rgba(255,255,255,.10),transparent 55%),
+    radial-gradient(circle at 50% 10%,var(--white-10),transparent 55%),
     linear-gradient(180deg,#111,#060606);
   box-shadow:
     0 30px 80px rgba(0,0,0,.65),
-    inset 0 1px 0 rgba(255,255,255,.06);
+    inset 0 1px 0 var(--white-06);
   touch-action:none;
   cursor:grab;
 }
@@ -186,7 +186,7 @@ body{
   display:flex;align-items:center;gap:6px;
   padding:6px 14px;border-radius:999px;
   background:rgba(0,0,0,.45);backdrop-filter:blur(8px);
-  border:1px solid rgba(255,255,255,.08);
+  border:1px solid var(--white-08);
   font-size:.64rem;letter-spacing:.14em;color:var(--muted);
   pointer-events:none;
   transition:opacity .5s ease;
@@ -208,7 +208,7 @@ body{
 .loader-wrap.done{opacity:0;pointer-events:none}
 .loader-ring{
   width:48px;height:48px;border-radius:50%;
-  border:2px solid rgba(255,255,255,.08);
+  border:2px solid var(--white-08);
   border-top-color:rgba(255,255,255,.7);
   animation:spin .8s linear infinite;
 }
@@ -216,7 +216,7 @@ body{
 .loader-pct{font-size:.78rem;letter-spacing:.2em;color:var(--muted)}
 .loader-bar-wrap{
   width:120px;height:2px;border-radius:999px;
-  background:rgba(255,255,255,.08);overflow:hidden;
+  background:var(--white-08);overflow:hidden;
 }
 .loader-bar{
   height:100%;border-radius:999px;
@@ -281,7 +281,7 @@ body{
 .scrub-wrap:active{cursor:grabbing}
 .scrub-fill{
   position:absolute;inset:0;right:auto;
-  background:linear-gradient(90deg,rgba(255,255,255,.04),rgba(255,255,255,.09));
+  background:linear-gradient(90deg,var(--white-04),rgba(255,255,255,.09));
   border-radius:999px;
   pointer-events:none;
   transition:width .04s linear;
@@ -291,11 +291,11 @@ body{
   width:30px;height:30px;
   transform:translateY(-50%);
   border-radius:50%;
-  background:linear-gradient(145deg,rgba(255,255,255,.18),rgba(255,255,255,.07));
+  background:linear-gradient(145deg,var(--white-18),rgba(255,255,255,.07));
   border:1.5px solid rgba(255,255,255,.22);
-  box-shadow:0 4px 14px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.12);
+  box-shadow:0 4px 14px rgba(0,0,0,.4),inset 0 1px 0 var(--white-12);
   display:grid;place-items:center;
-  font-size:.65rem;color:rgba(255,255,255,.55);
+  font-size:.65rem;color:var(--white-55);
   will-change:left;pointer-events:none;
   transition:transform .1s ease;
 }
@@ -303,7 +303,7 @@ body{
 .scrub-label{
   position:absolute;inset:0;
   display:flex;align-items:center;justify-content:center;
-  font-size:.62rem;letter-spacing:.16em;color:rgba(255,255,255,.55);
+  font-size:.62rem;letter-spacing:.16em;color:var(--white-55);
   pointer-events:none;transition:opacity .3s ease;
 }
 .scrub-label.fade{opacity:0}
@@ -314,14 +314,14 @@ body{
   z-index:50;
   display:flex;align-items:center;gap:7px;
   padding:10px 22px;border-radius:999px;
-  border:1px solid rgba(255,255,255,.12);
+  border:1px solid var(--white-12);
   background:rgba(8,8,8,.82);
   backdrop-filter:blur(16px);
   color:var(--muted);
   font-size:.76rem;letter-spacing:.14em;
   cursor:pointer;transition:.25s ease;
 }
-.auto-btn:hover{color:var(--text);border-color:rgba(255,255,255,.55)}
+.auto-btn:hover{color:var(--text);border-color:var(--white-55)}
 .auto-btn.on .spin-ico{animation:spinIco .7s linear infinite}
 @keyframes spinIco{to{transform:rotate(360deg)}}
 .spin-ico{display:inline-block;font-size:.9rem}
@@ -333,7 +333,7 @@ body{
 }
 .zoom-btn{
   width:30px;height:30px;border-radius:50%;
-  border:1px solid rgba(255,255,255,.12);
+  border:1px solid var(--white-12);
   background:rgba(0,0,0,.5);backdrop-filter:blur(8px);
   color:rgba(255,255,255,.6);font-size:.95rem;
   display:grid;place-items:center;cursor:pointer;
@@ -351,3 +351,5 @@ body{
   .controls{gap:8px;margin-top:10px}
   .info-bar{padding:9px 18px}
 }
+
+.zoom-btn-fit{font-size:.6rem;letter-spacing:.02em}

@@ -2,12 +2,12 @@
    التسعير في studio-pricing، التصدير في studio-export، العدسة في
    studio-zoom، السحب في studio-drag، الخطوط في studio-font.
    التواصل مع الكتالوج عبر عقد events.js حصراً، بلا window globals. */
-import { fontState, initFontPicker } from './modules/studio-font.js?v=4274e2df';
+import { fontState, initFontPicker } from './modules/studio-font.js?v=f2a91487';
 import { showToast } from './modules/toast.js?v=473e0489';
-import { CatalogEvents, emitCatalogEvent, onCatalogEvent, registerStudio } from './modules/events.js?v=65af0e83';
-import { computeDesignSurcharge } from './modules/studio-pricing.js?v=d61da605';
-import { createStudioExport } from './modules/studio-export.js?v=def0f2f6';
-import { createZoomLens } from './modules/studio-zoom.js?v=ac05d936';
+import { CatalogEvents, emitCatalogEvent, onCatalogEvent, registerStudio } from './modules/events.js?v=e868ce64';
+import { computeDesignSurcharge } from './modules/studio-pricing.js?v=216e9eb5';
+import { createStudioExport } from './modules/studio-export.js?v=52d1571a';
+import { createZoomLens } from './modules/studio-zoom.js?v=1ff03d60';
 import { makeDraggable } from './modules/studio-drag.js?v=4d67167f';
 
 function initStudio() {
@@ -38,7 +38,12 @@ function initStudio() {
   const imgSizeUp          = document.getElementById('tdzImgSizeUp');
   const imgSizeDown        = document.getElementById('tdzImgSizeDown');
   if (!stage || !textLayer) return; // القسم غير موجود في الصفحة
-  const SHIRT_IMAGES = { white: 'assets/img/white-studio.webp', black: 'assets/img/black-studio.webp' };
+  // srcset كامل لكل لون: تبديل src وحده كان يجعل الهاتف يحمّل النسخة
+  // الكاملة 1024 ويتجاهل 640 (black-studio-640 بلا مراجع سابقاً)
+  const SHIRT_IMAGES = {
+    white: { src: 'assets/img/white-studio.webp', srcset: 'assets/img/white-studio-640.webp 640w, assets/img/white-studio.webp 1024w' },
+    black: { src: 'assets/img/black-studio.webp', srcset: 'assets/img/black-studio-640.webp 640w, assets/img/black-studio.webp 1024w' },
+  };
   const MIN_SIZE = 2;
   const MAX_SIZE = 40;
   const STEP     = 2;
@@ -53,7 +58,7 @@ function initStudio() {
   const IMG_MAX_SCALE = 100;
   const IMG_SCALE_STEP = 5;
   let designOnShirtEnabled = false;
-  let fontSize = 42;
+  let fontSize = 40; // ضمن MAX_SIZE منذ البداية لا فوقه
   let currentColor = 'white';
   let savedOnce = false;
 
@@ -71,7 +76,7 @@ function initStudio() {
   }
 
   const zoom = createZoomLens({ stage, textLayer, imageLayer, imageLayerImg, getState });
-  const exporter = createStudioExport({ getState, shirtImages: SHIRT_IMAGES });
+  const exporter = createStudioExport({ getState, shirtImages: { white: SHIRT_IMAGES.white.src, black: SHIRT_IMAGES.black.src } });
 
   function recalcDesignSurcharge() {
     const { total, parts } = computeDesignSurcharge({
@@ -91,7 +96,8 @@ function initStudio() {
   /* ── مزامنة لون التيشرت مع السلايدر الرئيسي إن وُجد ── */
   function applyColor(color) {
     currentColor = color === 'black' ? 'black' : 'white';
-    shirtImg.src = SHIRT_IMAGES[currentColor];
+    shirtImg.srcset = SHIRT_IMAGES[currentColor].srcset;
+    shirtImg.src = SHIRT_IMAGES[currentColor].src;
     stage.classList.toggle('tdz-dark', currentColor === 'black');
 
     [colorWhiteBtn, colorBlackBtn].forEach(b => b && b.classList.remove('active'));
@@ -128,17 +134,24 @@ function initStudio() {
     img.src=dataUrl;
   });
   }
+  let uploadToken = 0; // يحرس سباق القص: حذف/رفع جديد يبطل نتيجة قديمة
   function checkUploadedDesignAvailability() {
     const approvedImg = document.getElementById('fDesignImage')?.value || '';
+    const token = ++uploadToken;
     if (approvedImg) {
-      if (designToggleWrap) designToggleWrap.style.display = '';
+      if (designToggleWrap) designToggleWrap.style.display = 'block';
       if (designTogglePrevImg) designTogglePrevImg.src = approvedImg;
       if (imageLayerImg) {
-  trimTransparent(approvedImg).then(src => {
-    imageLayerImg.src = src;
-  });
-  }          } else {
+        trimTransparent(approvedImg).then(src => {
+          if (token !== uploadToken) return; // حُذف أو استُبدل أثناء القص
+          imageLayerImg.src = src;
+          recalcDesignSurcharge();
+        });
+      }
+    } else {
       if (designToggleWrap) designToggleWrap.style.display = 'none';
+      if (designTogglePrevImg) designTogglePrevImg.removeAttribute('src');
+      if (imageLayerImg) imageLayerImg.removeAttribute('src');
       setDesignOnShirt(false);
     }
   }
@@ -151,7 +164,7 @@ function initStudio() {
     }
     if (designToggleCard) designToggleCard.classList.toggle('active', enabled);
     if (imageLayer) imageLayer.style.display = enabled ? 'flex' : 'none';
-    if (imgSizeField) imgSizeField.style.display = enabled ? '' : 'none';
+    if (imgSizeField) imgSizeField.style.display = enabled ? 'flex' : 'none';
     if (enabled) markUnsaved();
     recalcDesignSurcharge();
   }
@@ -161,11 +174,9 @@ function initStudio() {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setDesignOnShirt(!designOnShirtEnabled); }
   });
 
-  const fDesignImageEl = document.getElementById('fDesignImage');
-  if (fDesignImageEl) {
-  const _observer = new MutationObserver(checkUploadedDesignAvailability);
-  _observer.observe(fDesignImageEl, { attributes: true, attributeFilter: ['value'] });
-  }
+  // حدث صريح من وحدة الرفع عند القبول/الحذف — مراقبة سمة value لا ترى
+  // كتابة الخاصية، فكانت طبقة الصورة لا تُفعَّل أبداً
+  onCatalogEvent(CatalogEvents.DESIGN_UPLOAD_CHANGED, checkUploadedDesignAvailability);
   let _boundaryWarnTimer = null;
 
 
@@ -326,6 +337,22 @@ function initStudio() {
     },
     getTextDesignImage: force => exporter.getFinalTextDesignImage(force),
     exportDesignPNG: () => exporter.exportDesignPNG(),
+    resetDesign() {
+      // «طلب جديد»: لا نص/رسم/طبقة صورة/حفظ سابق يرثه الطلب التالي
+      if (textInput) textInput.value = '';
+      uploadToken++;
+      setDesignOnShirt(false);
+      if (imageLayerImg) imageLayerImg.removeAttribute('src');
+      savedOnce = false;
+      if (hiddenOut) { hiddenOut.value = ''; hiddenOut.dataset.exportKey = ''; }
+      if (statusBox) statusBox.style.display = 'none';
+      if (saveBtn) { saveBtn.style.display = ''; saveBtn.classList.remove('tdz-saved'); }
+      if (saveLabel) saveLabel.textContent = 'حفظ التصميم ✓';
+      fontPicker?.resetFont();
+      applySize(40);
+      refreshTextContent();
+      recalcDesignSurcharge();
+    },
   });
 
   // مزامنة لون التيشرت مع السلايدر الرئيسي عبر عقد الأحداث،
@@ -334,13 +361,13 @@ function initStudio() {
     applyColor(index === 1 ? 'black' : 'white');
   });
 
-  initFontPicker({ textEl, markUnsaved, recalcDesignSurcharge });
+  const fontPicker = initFontPicker({ textEl, markUnsaved, recalcDesignSurcharge });
 
   /* ── تهيئة أولية ── */
   checkUploadedDesignAvailability();
   imageLayerImg?.addEventListener('load', recalcDesignSurcharge);
-  applyColor('white');
-  applySize(42);
+  applyColor(currentColor); // آخر لون معروف (إعادة الحدث عند التحميل الكسول)
+  applySize(40);
   applyPosition();
   refreshTextContent();
   applyImagePosition();

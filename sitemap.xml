@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- spin.html مستثناة عمداً حتى تتوفر إطارات 360 (رابطها مخفي أيضاً) -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://zakvela.shopping/</loc></url>
+  <url><loc>https://zakvela.shopping/catalog.html</loc></url>
+  <url><loc>https://zakvela.shopping/Terms.html</loc></url>
+  <url><loc>https://zakvela.shopping/Policy.html</loc></url>
+</urlset>

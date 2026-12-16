@@ -1,10 +1,13 @@
-/* تصدير تصميم الاستوديو صورة PNG كما يظهر على المسرح تماماً، مع تخزين
-   مؤقت بمفتاح حالة التصميم حتى لا يُعاد الرسم بلا تغيّر. */
-import { fontState } from './studio-font.js?v=4274e2df';
+/* تصدير تصميم الاستوديو صورة كما يظهر على المسرح تماماً، مع تخزين
+   مؤقت بمفتاح حالة التصميم حتى لا يُعاد الرسم بلا تغيّر.
+   فشل التصدير مع وجود محتوى يرمي خطأ صريحاً — لا null صامتة تُرسل
+   الطلب بلا معاينة وربما برسوم. */
+import { fontState } from './studio-font.js?v=f2a91487';
 
 export function createStudioExport({ getState, shirtImages }) {
 /* ── EXPORT / SAVE STATE ── */
 const EXPORT_SIZE = 1600;
+const MAX_EXPORT_BYTES = 2 * 1024 * 1024;
 let exportLock = false;
 
 function tdzLoadImage(src) {
@@ -129,9 +132,8 @@ const shirtBoxW = (shirtRect.width / stageRect.width) * EXPORT_SIZE;
 const shirtBoxH = (shirtRect.height / stageRect.height) * EXPORT_SIZE;
 tdzDrawContain(ctx, shirt, shirtBoxX, shirtBoxY, shirtBoxW, shirtBoxH);
 
-// الصورة المرفوعة فوق التيشرت كما تظهر الآن
+// الصورة المرفوعة فوق التيشرت كما تظهر الآن — فشل تحميلها فشل تصدير صريح
 if (hasImage) {
-  try {
     const overlay = await tdzLoadImage(imageEl.src);
     const layerRect = imageLayerEl.getBoundingClientRect();
     const layerBoxX = ((layerRect.left - stageRect.left) / stageRect.width) * EXPORT_SIZE;
@@ -139,7 +141,6 @@ if (hasImage) {
     const layerBoxW = (layerRect.width / stageRect.width) * EXPORT_SIZE;
     const layerBoxH = (layerRect.height / stageRect.height) * EXPORT_SIZE;
     tdzDrawContain(ctx, overlay, layerBoxX, layerBoxY, layerBoxW, layerBoxH);
-  } catch {}
 }
 
 // النص كما يظهر للمستخدم الآن
@@ -179,7 +180,15 @@ ctx.font = `700 ${exportFontSize}px "${exportFamily}", Tajawal, system-ui, sans-
   ctx.restore();
 }
 
-return canvas.toDataURL('image/png');
+// PNG أولاً؛ إن تجاوز سقف الحجم فJPEG عالي الجودة (الخلفية معتمة أصلاً
+// لأن التيشرت مرسوم، فلا شفافية تُفقد) بدل إرسال صورة ضخمة للخادم.
+const png = canvas.toDataURL('image/png');
+if (png.length * 3 / 4 <= MAX_EXPORT_BYTES) return png;
+for (const quality of [0.9, 0.82, 0.74]) {
+  const jpeg = canvas.toDataURL('image/jpeg', quality);
+  if (jpeg.length * 3 / 4 <= MAX_EXPORT_BYTES) return jpeg;
+}
+throw new Error('EXPORT_TOO_LARGE');
 }
 
 async function getFinalTextDesignImage(force = false) {
@@ -191,7 +200,8 @@ if (!force && hiddenOut?.value && hiddenOut.dataset.exportKey === key) {
 }
 
 if (exportLock && !force) {
-  return hiddenOut?.value || null;
+  if (hiddenOut?.value) return hiddenOut.value;
+  throw new Error('EXPORT_IN_PROGRESS');
 }
 
 exportLock = true;
@@ -202,8 +212,9 @@ try {
     hiddenOut.dataset.exportKey = key;
   }
   return dataUrl;
-} catch {
-  return null;
+} catch (err) {
+  if (err?.message === 'NO_EXPORT_CONTENT') return null; // لا محتوى أصلاً
+  throw err;
 } finally {
   exportLock = false;
 }

@@ -1,5 +1,6 @@
 /* بيانات ثابتة: مناطق الولايات وأسعار التوصيل. وحدة ES يستوردها catalog.js.
-   ملاحظة: جدول الأسعار مكرر في خادم الطلبات (Botzakvela/src/pricing.js) — حدّثهما معاً. */
+   ملاحظة: جدول الأسعار مكرر في خادم الطلبات (Botzakvela/src/shared/pricing.js)
+   وهو المرجع؛ يفحص تطابقهما scripts/check-constants.js في كل check/CI. */
 
 /* ── WILAYAS DATA ── */
 export const DZ_REGIONS = {

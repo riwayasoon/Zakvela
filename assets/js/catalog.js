@@ -2,14 +2,15 @@
    التواصل العابر للوحدات عبر عقد events.js حصراً، بلا window globals.
    البيضة وضغطة السعر المطولة تُحمَّلان كسولاً عند الحاجة. */
 import { hideToast } from './modules/toast.js?v=473e0489';
-import { createSheet } from './modules/sheet.js?v=44ef0d9d';
-import './modules/design-upload.js?v=a0917506';
-import { createSlider } from './modules/slider.js?v=08bda497';
-import { createOrder } from './modules/order.js?v=c6c00116';
-import { createDelivery } from './modules/delivery.js?v=4b4f6eeb';
-import { createMultiPicker } from './modules/multi-picker.js?v=56cf042f';
-import { createPriceDisplay } from './modules/price-display.js?v=af97d955';
-import { CatalogEvents, emitCatalogEvent } from './modules/events.js?v=65af0e83';
+import { createSheet } from './modules/sheet.js?v=d5340279';
+import './modules/design-upload.js?v=31ccd510';
+import { createSlider } from './modules/slider.js?v=f4a3a185';
+import { createOrder } from './modules/order.js?v=eb5879f9';
+import { createDelivery } from './modules/delivery.js?v=ed62e00d';
+import { createMultiPicker } from './modules/multi-picker.js?v=3b6006c7';
+import { createPriceDisplay } from './modules/price-display.js?v=42ec6d40';
+import { CatalogEvents, emitCatalogEvent, onCatalogEvent } from './modules/events.js?v=e868ce64';
+import { MAX_QTY } from './modules/pricing.js?v=48467933';
 
 const $ = id => document.getElementById(id);
 const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
@@ -43,20 +44,54 @@ const ui = {
   priceTotalLine: $('priceTotalLine'),
 };
 
-const { openSheet, renderSheetItems, overlay, sheetSearch } = createSheet();
+const { openSheet, refreshItems: refreshSheetItems, overlay, sheetSearch } = createSheet();
 const delivery = createDelivery({ ui, openSheet, overlay });
 const { showSlide, goToSize, renderSizeCarousel } = createSlider(ui);
 const picker = createMultiPicker();
-const { updatePriceDisplay } = createPriceDisplay({ ui });
+const { updatePriceDisplay, getPriceQuote } = createPriceDisplay({ ui });
 
 /* ── QTY ── */
 function changeQty(delta) {
   let val = parseInt(ui.fQty.value, 10); if (isNaN(val)) val = 1;
-  val = clamp(val + delta, 1, 10); ui.fQty.value = String(val); ui.qtyNum.textContent = String(val);
+  val = clamp(val + delta, 1, MAX_QTY); // سقف موحّد مع الخلفية
+  ui.fQty.value = String(val); ui.qtyNum.textContent = String(val);
   ui.qtyNum.classList.remove('bump-up', 'bump-down'); void ui.qtyNum.offsetWidth;
   ui.qtyNum.classList.add(delta > 0 ? 'bump-up' : 'bump-down');
   picker.buildPicker(val);
   updatePriceDisplay(val);
+}
+
+/* تحميل الاستوديو كسولاً (~33KB): عند اقتراب قسمه من الشاشة أو أول
+   تفاعل داخله، ويُنتظر حتماً قبل الإرسال عبر ensureStudio. عقد الأحداث
+   يعيد آخر لون/رفع للمشترك المتأخر، وتهيئة الاستوديو تقرأ النص الحالي،
+   فلا يضيع تفاعل سبق التحميل. بديل مرفوض: إبقاؤه فورياً (كلفة تحميل
+   على كل زائر) أو تحميله عند الإرسال فقط (تفاعل بلا مستمعين). */
+let studioLoading = null;
+function loadStudio() {
+  if (!studioLoading) {
+    studioLoading = import('./catalog-studio.js?v=bc18ac5d').catch(err => {
+      studioLoading = null; // فشل شبكة: أعد المحاولة عند الطلب التالي
+      throw err;
+    });
+  }
+  return studioLoading;
+}
+const studioSection = document.querySelector('.tdz-section');
+if (studioSection) {
+  const studioIo = new IntersectionObserver(entries => {
+    if (entries.some(e => e.isIntersecting)) {
+      studioIo.disconnect();
+      loadStudio().catch(() => {});
+    }
+  }, { rootMargin: '600px' });
+  studioIo.observe(studioSection);
+  studioSection.addEventListener('focusin', () => loadStudio().catch(() => {}), { once: true });
+  // رفع تصميم قبل الوصول للاستوديو يجب أن يُظهر مفتاح الطبقة فوراً كما
+  // قبل التحميل الكسول — الرفع نفسه إشارة تحميل
+  onCatalogEvent(CatalogEvents.DESIGN_UPLOAD_CHANGED, ({ hasImage }) => {
+    if (hasImage) loadStudio().catch(() => {});
+  });
+  studioSection.addEventListener('pointerdown', () => loadStudio().catch(() => {}), { once: true });
 }
 
 const { submitOrder, resetForm } = createOrder({
@@ -70,7 +105,10 @@ const { submitOrder, resetForm } = createOrder({
   updatePriceDisplay,
   showSlide, goToSize,
   getSelectedDeliveryPrice: delivery.getSelectedDeliveryPrice,
+  isValidRegion: delivery.isValidRegion,
+  getPriceQuote,
   getItemSpecs: picker.getItemSpecs,
+  ensureStudio: loadStudio,
 });
 
 /* ── تحميل كسول: البيضة المخفية ──
@@ -81,7 +119,7 @@ let eggLoading = null;
 let eggHeld = false;
 function loadEgg() {
   if (!eggLoading) {
-    eggLoading = import('./modules/egg.js?v=7785bf93').then(m => {
+    eggLoading = import('./modules/egg.js?v=29e69465').then(m => {
       eggApi = m.initEgg();
       return eggApi;
     });
@@ -143,13 +181,13 @@ if (clearBtn) {
     sheetSearch.value = '';
     sheetSearch.focus();
     clearBtn.classList.remove('visible');
-    renderSheetItems(overlay._items, overlay._selected, '');
+    refreshSheetItems('');
   });
 }
 
 // إظهار/إخفاء زر المسح عند الكتابة
 sheetSearch.addEventListener('input', () => {
-  renderSheetItems(overlay._items, overlay._selected, sheetSearch.value);
+  refreshSheetItems(sheetSearch.value);
   if (clearBtn) clearBtn.classList.toggle('visible', sheetSearch.value.length > 0);
 });
 

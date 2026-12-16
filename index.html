@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data: blob:; img-src 'self' data: blob:; connect-src 'self' https://botzakvela.zakvela.workers.dev; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data: blob:; img-src 'self' data: blob:; connect-src 'self' https://botzakvela.zakvela.workers.dev; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ZAKVELA | Luxury Minimal</title>
@@ -13,15 +13,24 @@
 <meta property="og:title" content="ZAKVELA | Luxury Minimal">
 <meta property="og:description" content="ZAKVELA — تيشيرت من قماش التويل المتين، صناعة جزائرية، باللونين الأبيض والأسود وبمقاسات من M إلى XXL.">
 <meta property="og:url" content="https://zakvela.shopping/">
+<link rel="canonical" href="https://zakvela.shopping/">
+<meta name="theme-color" content="#050505">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="ZAKVELA | Luxury Minimal">
+<meta name="twitter:description" content="ZAKVELA — تيشيرت من قماش التويل المتين، صناعة جزائرية، باللونين الأبيض والأسود وبمقاسات من M إلى XXL.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="icon" href="assets/img/favicon.png">
 <link rel="apple-touch-icon" href="assets/img/favicon.png">
-<link rel="preload" as="image" href="assets/img/logo.webp" fetchpriority="high">
-  <link rel="stylesheet" href="assets/css/tokens.css?v=86096450">
-<link rel="stylesheet" href="assets/css/index.css?v=de2f66a7">
-<meta property="og:image" content="https://zakvela.shopping/assets/img/logo.webp">
+<link rel="preload" as="image" href="assets/img/logo.webp" imagesrcset="assets/img/logo-640.webp 640w, assets/img/logo.webp 720w" imagesizes="360px" fetchpriority="high">
+  <link rel="stylesheet" href="assets/css/tokens.css?v=129a0bbb">
+<link rel="stylesheet" href="assets/css/index.css?v=df0766f5">
+<link rel="stylesheet" href="assets/css/pull-refresh.css?v=c63fa3f1">
+<meta property="og:image" content="https://zakvela.shopping/assets/img/favicon.png">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebSite","name":"ZAKVELA","url":"https://zakvela.shopping/","inLanguage":"ar-DZ","publisher":{"@type":"Organization","name":"ZAKVELA","url":"https://zakvela.shopping/","logo":"https://zakvela.shopping/assets/img/favicon.png"}}
+</script>
 </head>
 <body>
   <header class="topbar">
@@ -61,7 +70,8 @@
           </p>
 
           <div class="hero-actions">
-            <a class="btn btn-primary" href="spin.html">اكتشف التصميم</a>
+            <!-- رابط spin مخفي مؤقتاً حتى تتوفر إطارات 360 — لإعادته احذف hidden فقط -->
+            <a class="btn btn-primary" href="spin.html" hidden>اكتشف التصميم</a>
             <a class="btn btn-contact" href="#contact">
               <span class="signal-bars"><b></b><b></b><b></b></span>
               <span>تواصل معنا</span>

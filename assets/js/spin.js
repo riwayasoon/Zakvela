@@ -182,6 +182,7 @@ function updateScrub(){
   const left   = 5 + pct * maxL;
   scrubThumb.style.left = left.toFixed(1) + 'px';
   scrubFill.style.width = (left + thumbW / 2) + 'px';
+  scrubWrap.setAttribute('aria-valuenow', String(Math.round(frame * (360 / totalFrames))));
 }
 
 /* ══════════════════════════════════════════════
@@ -301,8 +302,12 @@ function toggleAuto(){
 ══════════════════════════════════════════════ */
 function setColor(c, el){
   color = c;
-  document.querySelectorAll('.cdot').forEach(d => d.classList.remove('active'));
+  document.querySelectorAll('.cdot').forEach(d => {
+    d.classList.remove('active');
+    d.setAttribute('aria-pressed', 'false');
+  });
   el.classList.add('active');
+  el.setAttribute('aria-pressed', 'true');
   infoColor.textContent = c === 'white' ? 'أبيض' : 'أسود';
   ambTop.style.opacity = c === 'white' ? '.9' : '.3';
   renderFrame(frame);
@@ -422,6 +427,22 @@ const SPIN_ACTIONS = {
 };
 document.querySelectorAll('[data-action]').forEach(el => {
   el.addEventListener('click', () => SPIN_ACTIONS[el.dataset.action]?.(el));
+  // عناصر div تفاعلية: Enter/Space كالأزرار الحقيقية
+  if (el.tagName !== 'BUTTON') {
+    el.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        SPIN_ACTIONS[el.dataset.action]?.(el);
+      }
+    });
+  }
+});
+// شريط الدوران بلوحة المفاتيح: أسهم = إطار، Home/End = بداية/نهاية
+scrubWrap.addEventListener('keydown', e => {
+  const step = { ArrowLeft: 1, ArrowRight: -1, ArrowUp: 1, ArrowDown: -1 }[e.key];
+  if (step) { e.preventDefault(); renderFrame(frame + step); }
+  else if (e.key === 'Home') { e.preventDefault(); renderFrame(0); }
+  else if (e.key === 'End') { e.preventDefault(); renderFrame(totalFrames - 1); }
 });
 
 /* ══════════════════════════════════════════════
